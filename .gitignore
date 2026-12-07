@@ -1,0 +1,11 @@
+data/
+.env*
+node_modules/
+*.sqlite*
+
+data/
+node_modules/
+.env*
+*.sqlite*
+owner-initial.json
+*.zip
