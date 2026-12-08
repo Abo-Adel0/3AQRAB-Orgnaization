@@ -65,6 +65,7 @@ const linkNames = {
 };
 async function api(name, body, headers = {}) {
   const binary = body instanceof File;
+  if (binary) return window.uploadAsset(name, body, headers);
   let r = await fetch(
     "/api/" + name,
     body == null
@@ -138,6 +139,7 @@ function scheduleUI() {
       : "catalog";
 }
 function tick() {
+  if (state) updateCountdowns();
   if (!state?.clock.next) return;
   let left = Math.max(
     0,
@@ -180,7 +182,7 @@ function footer() {
         : `<span aria-disabled="true">${linkNames[k]}</span>`;
   $("#footer").innerHTML =
     `<div class="footgrid"><div><a class="brand" href="#home"><img src="/images/logo.webp" alt="عقرب"></a><p>منصة عقرب التعليمية<br>اختار مجالك، وكمّل كل مستوى في وقتك.</p></div>
-<div><h4>المنصة</h4><a href="#home">الرئيسية</a><a href="#courses">الكورسات</a>${btn("اتعرّف علينا", "intro", "link")}${btn(state.user ? "حسابي" : "تسجيل الدخول", state.user ? "profile" : "login", "link")}<a href="#faq">الأسئلة الشائعة</a></div>
+<div><h4>المنصة</h4><a href="#home">الرئيسية</a><a href="#competitions">المسابقات</a><a href="#courses">الكورسات</a>${btn("اتعرّف علينا", "intro", "link")}${btn(state.user ? "حسابي" : "تسجيل الدخول", state.user ? "profile" : "login", "link")}<a href="#faq">الأسئلة الشائعة</a></div>
 <div><h4>الدعم والسياسات</h4>${btn("الدعم الفني", "support", "link")}${["contact", "terms", "privacy", "refund"].map(item).join("")}</div>
 <div><h4>تابعنا</h4>${["facebook", "instagram", "telegram", "youtube", "whatsapp", "tiktok"].map(item).join("")}</div></div>
 <div class="footnote"><span>© ${new Date().getFullYear()} 3AQRAB Organization • جميع الحقوق محفوظة</span><span dir="ltr">Developed by ${links.developer ? `<a href="${esc(links.developer)}" target="_blank" rel="noopener">Eng. Youssef Adel</a>` : "<b>Eng. Youssef Adel</b>"}</span></div>`;
@@ -246,6 +248,18 @@ ${field("proof", "صورة الإيصال · PNG أو JPG حتى 5 ميجا", "f
   );
   $("select[name=method]").onchange = (e) => ($("#number").textContent = state.payment[e.target.value]);
 }
+let playerLibrary;
+function loadPlayerLibrary() {
+  if (window.playerjs?.Player) return Promise.resolve();
+  if (!playerLibrary) playerLibrary = new Promise((resolve) => {
+    const tag = document.createElement("script");
+    tag.src = "https://assets.mediadelivery.net/playerjs/player-0.1.0.min.js";
+    tag.onload = resolve;
+    tag.onerror = () => { playerLibrary = null; resolve(); };
+    document.head.appendChild(tag);
+  });
+  return Promise.race([playerLibrary, new Promise(resolve => setTimeout(resolve, 5000))]);
+}
 function learn(id, idx) {
   const c = courseBy(id);
   if (!c?.access) return go("profile");
@@ -261,58 +275,110 @@ function learn(id, idx) {
     current = list.find((l) => l.file === jump) || current;
     sessionStorage.removeItem("lesson-" + id);
   }
-  const source = "/api/lesson?id=" + id + "&file=" + current.file;
-  work.innerHTML = `<div class="reading">${btn("رجوع لكورساتي", "myCourses", "link")}<h3>${esc(c.title)}</h3><div class="player"><video playsinline controls controlslist="nodownload" src="${source}"></video><span>${esc(state.user.name)} · ${esc(state.user.phone.slice(-4))}</span></div><div class="row spread box"><b>${esc(current.title)}</b>${btn("تحديد كمكتمل", "complete")}</div>${c.levels.map((l) => `<h4>${esc(l.name)}</h4>${l.lessons.map((x) => btn(esc(x.title) + (progress.some((p) => p.lesson === x.file && p.done) ? " ✓" : ""), "lesson", "lesson " + (x === current ? "on" : ""), list.indexOf(x))).join("")}`).join("")}</div>`;
+  const source = "/api/lesson?id=" + id + "&file=" + encodeURIComponent(current.file);
+  const streamed = current.file.startsWith("lesson-bunny-");
+  work.innerHTML = `<div class="reading">${btn("رجوع لكورساتي", "myCourses", "link")}<h3>${esc(c.title)}</h3><lesson-player class="player">
+    <div class="lesson-stage">
+      ${streamed ? '<div class="stream-slot" role="status"></div>' : `<video playsinline controls controlslist="nodownload nofullscreen noremoteplayback" disablepictureinpicture disableremoteplayback src="${source}"></video>`}
+      <div class="viewer-area" aria-hidden="true">
+        <div class="viewer-mark"><bdi dir="auto">${esc(state.user.name)}</bdi><bdi dir="ltr">${esc(state.user.phone)}</bdi></div>
+      </div>
+    </div>
+    <button type="button" class="lesson-expand" aria-pressed="false">
+      <svg aria-hidden="true" viewBox="0 0 24 24" stroke-linejoin="round" stroke-linecap="round">
+        <path class="expand-icon" d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/>
+        <path class="shrink-icon" d="M4 9h5V4m6 0v5h5M4 15h5v5m6 0v-5h5"/>
+      </svg>
+    </button>
+  </lesson-player><div class="row spread box"><b>${esc(current.title)}</b>${btn("تحديد كمكتمل", "complete")}</div>${c.levels.map((l) => `<h4>${esc(l.name)}</h4>${l.lessons.map((x) => btn(esc(x.title) + (progress.some((p) => p.lesson === x.file && p.done) ? " ✓" : ""), "lesson", "lesson " + (x === current ? "on" : ""), list.indexOf(x))).join("")}`).join("")}</div>`;
   $(".reading .row").insertAdjacentHTML(
     "afterend",
     `<form class="box" data-form="note" data-id="${id}" data-file="${current.file}"><label>${t("ملاحظات الدرس", "Lesson notes")}<textarea name="body" maxlength="4000">${esc(state.notes.find((n) => n.cid === +id && n.lesson === current.file)?.body)}</textarea></label>${submit(t("حفظ الملاحظة", "Save note"))}</form>`,
   );
   if (progress.some((x) => x.done && x.lesson === current.file))
     $("[data-do=complete]").textContent = t("مكتمل ✓", "Completed ✓");
-  const v = $(".player video");
-  let last = 0;
-  v.onloadedmetadata = () => {
-    const p = progress.find((x) => x.lesson === current.file);
-    if (p && !p.done) v.currentTime = Math.min(p.seconds, v.duration || 0);
+  const panelPlayer = $(".reading .player");
+  const v = panelPlayer.querySelector("video");
+  let last = 0, seconds = progress.find(x => x.lesson === current.file)?.seconds || 0, ended = false, player;
+  let switching = false;
+  const update = value => {
+    if (Number.isFinite(Number(value))) seconds = Math.max(0, Number(value));
+    if (!switching && Date.now() - last > 7000 && seconds > 1) save();
   };
   async function save(done = false) {
     last = Date.now();
-    let item = { cid: c.id, file: current.file, seconds: Math.floor(v.currentTime || 0), done };
+    const item = { cid: c.id, file: current.file, seconds: Math.floor(v ? v.currentTime || seconds : seconds), done };
     try {
       await api("progress", item);
       state.progress = [
-        {
-          ...item,
-          lesson: item.file,
-          updated: Date.now(),
-          done: done || state.progress.find((x) => x.cid === c.id && x.lesson === current.file)?.done,
-        },
-        ...state.progress.filter((p) => p.lesson !== current.file || p.cid !== c.id),
+        { ...item, lesson: item.file, updated: Date.now(), done: done || state.progress.find(x => x.cid === c.id && x.lesson === current.file)?.done },
+        ...state.progress.filter(p => p.lesson !== current.file || p.cid !== c.id),
       ];
-      if (done) {
+      if (done && panelPlayer.isConnected) {
         $(".lesson.on")?.classList.add("finished");
         toast("تم إكمال الدرس");
-        if (v.isConnected) $("[data-do=complete]").textContent = "مكتمل ✓";
+        $("[data-do=complete]").textContent = "مكتمل ✓";
       }
-    } catch (e) {
-      error(e);
-    }
+    } catch (e) { if (panelPlayer.isConnected) error(e); }
   }
-  v.ontimeupdate = () => {
-    if (Date.now() - last > 7000 && v.currentTime > 1) save();
-  };
-  v.onpause = () => save(v.ended);
-  v.onended = () => save(true);
+  if (v) {
+    v.onloadedmetadata = () => {
+      const p = progress.find(x => x.lesson === current.file);
+      if (p && !p.done) v.currentTime = Math.min(p.seconds, v.duration || 0);
+    };
+    v.ontimeupdate = () => update(v.currentTime);
+    v.onpause = () => { if (!switching) save(v.ended); };
+    v.onended = () => { ended = true; save(true); };
+  } else {
+    const slot = panelPlayer.querySelector(".stream-slot");
+    const mount = async () => {
+      slot.textContent = t("جاري تجهيز الفيديو…", "Loading video…");
+      try {
+        const [data] = await Promise.all([api(source.slice(5) + "&player=1"), loadPlayerLibrary()]);
+        if (!slot.isConnected || switching) return;
+        const url = new URL(data.url);
+        if (data.provider !== "bunny" || url.origin !== "https://player.mediadelivery.net") throw Error("Invalid video player");
+        const frame = document.createElement("iframe");
+        frame.title = current.title;
+        frame.referrerPolicy = "origin";
+        frame.allow = "autoplay; encrypted-media; fullscreen 'none'; picture-in-picture 'none'; display-capture 'none'";
+        frame.src = url.href;
+        slot.replaceChildren(frame);
+        if (!window.playerjs?.Player) return;
+        player = new window.playerjs.Player(frame);
+        player.on("ready", () => {
+          if (!frame.isConnected || switching) return;
+          const p = progress.find(x => x.lesson === current.file);
+          if (p && !p.done && p.seconds > 0) player.setCurrentTime(p.seconds);
+        });
+        player.on("timeupdate", data => {
+          if (!frame.isConnected || switching) return;
+          try { if (typeof data === "string") data = JSON.parse(data); update(data?.seconds); } catch {}
+        });
+        player.on("pause", () => { if (frame.isConnected && !switching) save(ended); });
+        player.on("ended", () => { if (frame.isConnected && !switching) { ended = true; save(true); } });
+      } catch (e) {
+        if (!slot.isConnected || switching) return;
+        slot.textContent = e.message;
+        const retry = document.createElement("button");
+        retry.type = "button";
+        retry.textContent = t("إعادة المحاولة", "Retry");
+        retry.onclick = mount;
+        slot.append(retry);
+      }
+    };
+    mount();
+  }
   $("[data-do=complete]").onclick = () => save(true);
-  $$("[data-do=lesson]").forEach(
-    (b) =>
-      (b.onclick = async () => {
-        v.onpause = null;
-        v.pause();
-        await save(v.ended);
-        learn(id, +b.dataset.id);
-      }),
-  );
+  $$("[data-do=lesson]").forEach(b => b.onclick = async () => {
+    if (switching) return;
+    switching = true;
+    if (v) v.pause();
+    else if (player) { try { player.pause(); } catch {} }
+    await save(v ? v.ended : ended);
+    if (player) for (const event of ["ready", "timeupdate", "pause", "ended"]) { try { player.off(event); } catch {} }
+    if (panelPlayer.isConnected) learn(id, +b.dataset.id);
+  });
 }
 
 async function loadState() {
@@ -327,7 +393,9 @@ async function loadState() {
   scheduleUI();
   tick();
   catalog();
+
   footer();
+  drawContests();
 }
 function go(hash) {
   panel.close();
@@ -352,7 +420,7 @@ async function route() {
   $("#home").hidden = account;
   if (!account) {
     work.innerHTML = "";
-    if (["faq", "courses", "movie"].includes(hash)) $("#" + hash).scrollIntoView();
+    if (["faq", "courses", "movie", "competitions"].includes(hash)) $("#" + hash).scrollIntoView();
     else window.scrollTo(0, 0);
     return;
   }
@@ -627,13 +695,7 @@ function animate() {
     for (let [x, y, r, p] of particles) {
       g.fillStyle = "rgba(156,255,214," + (0.38 + 0.32 * Math.sin(f + p)) + ")";
       g.beginPath();
-      g.arc(
-        x + 10 * Math.sin(f * 0.2 + p),
-        (y + 800 - ((f * (5 + r * 6)) % 800)) % 800,
-        r,
-        0,
-        Math.PI * 2,
-      );
+      g.arc(x + 10 * Math.sin(f * 0.2 + p), (y + 800 - ((f * (5 + r * 6)) % 800)) % 800, r, 0, Math.PI * 2);
       g.fill();
     }
     let halo = g.createRadialGradient(600, 475, 0, 600, 475, 187);
@@ -683,6 +745,6 @@ window.addEventListener("DOMContentLoaded", async () => {
     await loadState();
     await route();
   } catch (e) {
-    toast("تعذّر فتح المنصة، شغّل السيرفر وحدّث الصفحة");
+    toast(e.message || "تعذّر فتح المنصة، شغّل السيرفر وحدّث الصفحة");
   }
 });

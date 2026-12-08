@@ -1,11 +1,9 @@
+node_modules/
+dist/
 data/
 .env*
-node_modules/
-*.sqlite*
-
-data/
-node_modules/
-.env*
+!.env.example
 *.sqlite*
 owner-initial.json
 *.zip
+.vercel/

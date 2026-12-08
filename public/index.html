@@ -11,15 +11,19 @@
     />
     <link rel="icon" href="/images/logo.webp" />
     <script src="/theme.js"></script><link rel="stylesheet" href="/style.css" /><link rel="stylesheet" href="/portal.css" />
+    <script defer src="/lesson-player.js"></script>
     <script defer src="/app.js"></script>
     <script defer src="/dashboard.js"></script><script defer src="/portal.js"></script>
+  <link rel="stylesheet" href="/contest.css">
+    <script defer src="/uploads.js"></script>
+    <script defer src="/contest.js"></script>
   </head>
   <body>
     <header>
       <div class="wrap bar">
         <a class="brand" href="#home"><img src="/images/logo.webp" alt="3AQRAB" /></a>
         <nav>
-          <a href="#home">الرئيسية</a><a href="#courses">الكورسات</a><a href="#faq">الأسئلة الشائعة</a>
+          <a href="#home">الرئيسية</a><a href="#competitions">المسابقات</a><a href="#courses">الكورسات</a><a href="#faq">الأسئلة الشائعة</a>
         </nav>
         <div class="actions" id="account"></div>
         <button class="mobile" data-do="menu" aria-label="القائمة">
@@ -90,6 +94,7 @@
           </div>
         </div>
       </section>
+      <section class="section wrap" id="competitions" hidden></section>
       <section class="section wrap" id="courses">
         <div class="center">
           <div class="mini">3AQRAB ACADEMY</div>

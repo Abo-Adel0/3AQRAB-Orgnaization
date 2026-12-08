@@ -1,6 +1,7 @@
 const en = document.documentElement.lang === "en";
 const t = (ar, english) => (en ? english : ar);
 const iconPaths = {
+  trophy: "M6 3h12v5c0 10-12 10-12 0z M6 5H2v2q0 6 6 6 M18 5h4v2q0 6-6 6 M12 16v5M7 21h10",
   home: "M3 10 12 3l9 7v11h-6v-7H9v7H3z",
   learn: "M2 8l10-5 10 5-10 5L2 8zm4 3v6q6 5 12 0v-6m4-3v8",
   save: "M6 3h12v18l-6-4-6 4z",
@@ -81,6 +82,7 @@ function shell(admin, active, items) {
   let u = state.user;
   const icons = {
     summary: "home",
+    competitions: "trophy",
     people: "profile",
     courses: "learn",
     payments: "orders",
@@ -97,9 +99,7 @@ function shell(admin, active, items) {
 <label class="jumpNav">${ic("gear")}<select aria-label="${t("أقسام اللوحة", "Dashboard sections")}">${Object.entries(
     items,
   )
-    .map(
-      ([key, label]) => `<option value="${key}" ${key === active ? "selected" : ""}>${label}</option>`,
-    )
+    .map(([key, label]) => `<option value="${key}" ${key === active ? "selected" : ""}>${label}</option>`)
     .join("")}</select></label>
 <div class="rail">${Object.entries(items)
     .map(
@@ -453,6 +453,7 @@ function thread(id) {
   $(".thread").scrollTop = $(".thread").scrollHeight;
 }
 async function extraAction(a, id, el) {
+  if (a.startsWith("contest")) return contestAction(a, id, el);
   switch (a) {
     case "theme": {
       const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
@@ -464,7 +465,7 @@ async function extraAction(a, id, el) {
     case "language":
       document.cookie = "lang=" + (en ? "ar" : "en") + "; Max-Age=31536000; SameSite=Lax; Path=/";
       sessionStorage.setItem("adminSection", activeTab);
-      location.reload();
+      location.assign((en ? "/" : "/english.html") + location.hash);
       return;
     case "studentTab":
       await loadState();
@@ -483,9 +484,7 @@ async function extraAction(a, id, el) {
       await loadState();
       if (location.hash.startsWith("#profile")) profile();
       return toast(
-        state.bookmarks.includes(id)
-          ? t("تم الحفظ", "Saved")
-          : t("اتشال من المحفوظات", "Bookmark removed"),
+        state.bookmarks.includes(id) ? t("تم الحفظ", "Saved") : t("اتشال من المحفوظات", "Bookmark removed"),
       );
     case "devices":
     case "no-avatar":
@@ -518,9 +517,7 @@ async function extraAction(a, id, el) {
       return;
     }
     case "removeGroup":
-      if (
-        confirm(t("إزالة المجموعة من غير حذف الأعضاء؟", "Remove this group? Accounts will be kept."))
-      ) {
+      if (confirm(t("إزالة المجموعة من غير حذف الأعضاء؟", "Remove this group? Accounts will be kept."))) {
         await api("remove-group", { id });
         await refresh();
       }
@@ -540,6 +537,7 @@ async function extraAction(a, id, el) {
   }
 }
 async function extraSubmit(a, b, form) {
+  if (a === "contestSave") return saveContest(form);
   const saved = t("تم الحفظ", "Saved");
   switch (a) {
     case "account":

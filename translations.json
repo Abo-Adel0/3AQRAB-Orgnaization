@@ -325,5 +325,17 @@
   "إضافة حساب": "Created account",
   "كلمة المرور من 10 إلى 128 حرف": "Password must be 10–128 characters",
   "استخدم رابط https كامل": "Use a complete HTTPS URL",
-  "ساعة الفتح بنظام 24 ساعة": "Opening hour (24-hour clock)"
+  "ساعة الفتح بنظام 24 ساعة": "Opening hour (24-hour clock)",
+  "المسابقات والجوائز": "Competitions & prizes",
+  "المسابقات": "Competitions",
+  "تعذّر الاتصال بقاعدة البيانات أو التخزين. راجع إعدادات السيرفر.": "Database or media connection failed. Check server settings.",
+  "راجع تاريخ المسابقة": "Check the competition dates.",
+  "حدّد البداية والنهاية معًا، والنهاية بعد البداية": "Enter both times with the end after the start.",
+  "أضف جائزة واحدة على الأقل قبل النشر": "Add a prize before publishing.",
+  "المسابقة اتعدّلت أو اتحذفت. حدّث الصفحة وراجع التعديل.": "This competition has changed. Refresh before editing.",
+  "تم رفع الفيديو على Bunny Stream، احفظ الكورس. المعالجة قد تستمر لبعض الوقت.": "Video uploaded to Bunny Stream. Save the course. Processing may continue for a while.",
+  "الفيديو لسه بيتجهز، حاول مرة تانية بعد شوية.": "Video is still processing. Try again shortly.",
+  "تعذرت معالجة الفيديو على Bunny Stream، ارفعه من جديد.": "Bunny Stream could not process this video. Upload it again.",
+  "تم رفع الفيديو على Cloudflare R2، احفظ الكورس.": "Video uploaded to Cloudflare R2. Save the course.",
+  "راجع إعدادات Cloudflare R2": "Check the Cloudflare R2 settings."
 }

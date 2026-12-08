@@ -1,0 +1,9 @@
+[
+  {
+    "AllowedOrigins": ["https://3aqrab-orgnaization.vercel.app", "http://localhost:3000", "http://127.0.0.1:3000"],
+    "AllowedMethods": ["PUT", "GET", "HEAD"],
+    "AllowedHeaders": ["Content-Type", "Range"],
+    "ExposeHeaders": ["ETag", "Accept-Ranges", "Content-Length", "Content-Range"],
+    "MaxAgeSeconds": 3600
+  }
+]

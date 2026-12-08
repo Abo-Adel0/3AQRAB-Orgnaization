@@ -3,6 +3,7 @@ const tabs = {
   people: "طلبات الانضمام والأعضاء",
   payments: "المدفوعات",
   courses: "إدارة الكورسات",
+  competitions: "المسابقات والجوائز",
   tickets: "الدعم الفني",
   notifications: "مركز الإشعارات",
   account: "الملف الشخصي",
@@ -30,6 +31,7 @@ function adminView() {
     review = orders.filter((o) => o.status === "review"),
     paid = orders.filter((o) => o.status === "paid"),
     view = $("#view");
+  if (activeTab === "competitions") return contestManager();
   if (activeTab === "notifications") return announcements();
   if (activeTab === "account") {
     view.innerHTML = accountForm();
@@ -103,18 +105,20 @@ ${activeTab === "team" && u.role !== "owner" && u.status === "active" ? btn(u.ro
     );
   if (activeTab === "settings") {
     const cfg = state.cfg;
-    view.innerHTML = `<form class="box" data-form="settings"><h3>التسجيل بتوقيت القاهرة</h3><select name="mode" aria-label="وضع التسجيل">${Object.entries(
-      { auto: "حسب الجدول اليومي", open: "فتح يدوي", closed: "إغلاق يدوي" },
-    )
-      .map(([k, v]) => `<option value="${k}" ${cfg.mode === k ? "selected" : ""}>${v}</option>`)
-      .join(
-        "",
-      )}</select><div class="fields">${field("start", "ساعة الفتح بنظام 24 ساعة", "number", cfg.start, 'required min="0" max="23"')}${field("end", "ساعة الإغلاق", "number", cfg.end, 'required min="1" max="24"')}</div>${area("caption", "وصف المنصة في الرئيسية", cfg.caption)}<label>English description<textarea dir="ltr" name="captionEn">${esc(cfg.captionEn)}</textarea></label>
+    view.innerHTML =
+      serviceCard() +
+      `<form class="box" data-form="settings"><h3>التسجيل بتوقيت القاهرة</h3><select name="mode" aria-label="وضع التسجيل">${Object.entries(
+        { auto: "حسب الجدول اليومي", open: "فتح يدوي", closed: "إغلاق يدوي" },
+      )
+        .map(([k, v]) => `<option value="${k}" ${cfg.mode === k ? "selected" : ""}>${v}</option>`)
+        .join(
+          "",
+        )}</select><div class="fields">${field("start", "ساعة الفتح بنظام 24 ساعة", "number", cfg.start, 'required min="0" max="23"')}${field("end", "ساعة الإغلاق", "number", cfg.end, 'required min="1" max="24"')}</div>${area("caption", "وصف المنصة في الرئيسية", cfg.caption)}<label>English description<textarea dir="ltr" name="captionEn">${esc(cfg.captionEn)}</textarea></label>
 <hr><h3>روابط الفوتر</h3><p>سيب الخانة فاضية لتعطيل الرابط. استخدم رابط كامل يبدأ بـ https.</p><div class="fields">${Object.keys(
-      linkNames,
-    )
-      .map((k) => field(k, linkNames[k], "url", cfg.links[k] || "", 'dir="ltr" placeholder="https://"'))
-      .join("")}</div>${submit("حفظ التعديلات")}</form>`;
+        linkNames,
+      )
+        .map((k) => field(k, linkNames[k], "url", cfg.links[k] || "", 'dir="ltr" placeholder="https://"'))
+        .join("")}</div>${submit("حفظ التعديلات")}</form>`;
   }
   if ($("#query"))
     $("#query").oninput = (e) =>
@@ -157,10 +161,10 @@ ${field("level" + i, "اسم المستوى", "text", l.name)}${l.lessons.map((x
         form.querySelectorAll("button,input,textarea,select").forEach((v) => (v.disabled = true));
         try {
           if (file.size > 1024 ** 3) throw Error("حجم الملف أكبر من جيجا");
-          let data = await api("upload", file);
+          let data = await window.uploadAsset("upload", file, {}, (pct) => (note.textContent = pct + "%"));
           x.file = data.file;
           e.target.required = false;
-          note.textContent = "تم رفع الفيديو، احفظ الكورس لتأكيد التغيير";
+          note.textContent = data.file.startsWith("lesson-r2-") ? "تم رفع الفيديو على Cloudflare R2، احفظ الكورس." : "تم رفع الفيديو على Bunny Stream، احفظ الكورس. المعالجة قد تستمر لبعض الوقت.";
         } catch (err) {
           note.textContent = err.message;
           e.target.value = "";
@@ -172,6 +176,7 @@ ${field("level" + i, "اسم المستوى", "text", l.name)}${l.lessons.map((x
   });
 }
 async function adminAction(a, id, el) {
+  if (a === "serviceCheck") return serviceCheck();
   if (a === "tab") {
     activeTab = el.dataset.key;
     await dashboard();

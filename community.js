@@ -1,72 +1,39 @@
-const { db, one, run, all, owners, match, hash, token } = require("./db");
-function tx(fn) {
-  db.exec("BEGIN IMMEDIATE");
-  try {
-    const result = fn();
-    db.exec("COMMIT");
-    return result;
-  } catch (err) {
-    db.exec("ROLLBACK");
-    throw err;
-  }
-}
-tx(() => {
-  for (const [table, col, type] of [
-    ["users", "name_en", "TEXT DEFAULT ''"],
-    ["users", "bio", "TEXT DEFAULT ''"],
-    ["users", "avatar", "TEXT DEFAULT ''"],
-    ["tickets", "closed", "INTEGER DEFAULT 0"],
-    ["tickets", "subject", "TEXT DEFAULT ''"],
-    ["tickets", "updated", "INTEGER DEFAULT 0"],
-    ["tickets", "initiator", "INTEGER"],
-    ["tickets", "assigned", "INTEGER"],
-  ]) {
-    if (!all("PRAGMA table_info(" + table + ")").some((c) => c.name === col))
-      db.exec("ALTER TABLE " + table + " ADD COLUMN " + col + " " + type);
-  }
-  db.exec(`CREATE TABLE IF NOT EXISTS migrations(name TEXT PRIMARY KEY);
- CREATE TABLE IF NOT EXISTS announcements(id INTEGER PRIMARY KEY,actor INTEGER REFERENCES users,title TEXT NOT NULL,body TEXT NOT NULL,scope TEXT,caption TEXT,created INTEGER DEFAULT(unixepoch()));
- CREATE TABLE IF NOT EXISTS inbox(uid INTEGER REFERENCES users,notice INTEGER REFERENCES announcements,seen INTEGER,PRIMARY KEY(uid,notice));
- CREATE INDEX IF NOT EXISTS notice_index ON inbox(notice);
- CREATE TABLE IF NOT EXISTS groups_list(id INTEGER PRIMARY KEY,name TEXT UNIQUE,ids TEXT,actor INTEGER REFERENCES users);
- CREATE TABLE IF NOT EXISTS replies(id INTEGER PRIMARY KEY,tid INTEGER REFERENCES tickets,actor INTEGER REFERENCES users,body TEXT,created INTEGER DEFAULT(unixepoch()));
- CREATE INDEX IF NOT EXISTS reply_index ON replies(tid);
- CREATE TABLE IF NOT EXISTS bookmarks(uid INTEGER REFERENCES users,cid INTEGER REFERENCES courses,PRIMARY KEY(uid,cid));
- CREATE TABLE IF NOT EXISTS notes(uid INTEGER REFERENCES users,cid INTEGER REFERENCES courses,lesson TEXT,body TEXT,updated INTEGER DEFAULT(unixepoch()),PRIMARY KEY(uid,cid,lesson));
- `);
-  if (!one("SELECT 1 FROM migrations WHERE name='tickets-v4'")) {
-    run("UPDATE tickets SET initiator=uid,updated=created");
-    run("INSERT INTO replies(tid,body,created) SELECT id,answer,created FROM tickets WHERE answer!=''");
-    run("INSERT INTO migrations VALUES('tickets-v4')");
-  }
-});
-function publish(actor, ids, title, body, scope = "system", caption = "") {
-  const id = run(
-    "INSERT INTO announcements(actor,title,body,scope,caption) VALUES(?,?,?,?,?)",
-    actor,
-    title,
-    body,
-    scope,
-    caption,
+const { one, all, run, transaction: tx } = require("./db");
+const { owners } = require("./identity");
+const { match, hash, token } = require("./utils");
+async function publish(actor, ids, title, body, scope = "system", caption = "") {
+  const id = (
+    await run(
+      "INSERT INTO announcements(actor,title,body,scope,caption) VALUES(?,?,?,?,?)",
+      actor,
+      title,
+      body,
+      scope,
+      caption,
+    )
   ).lastInsertRowid;
-  const add = db.prepare("INSERT INTO inbox(uid,notice) VALUES(?,?)");
-  for (const uid of new Set(ids)) add.run(uid, id);
+  if (ids.length)
+    await run(
+      "INSERT INTO inbox(uid,notice) SELECT DISTINCT x,$2::int FROM unnest($1::int[]) AS x",
+      ids,
+      id,
+    );
   return id;
 }
-function inbox(uid) {
-  return all(
+async function inbox(uid) {
+  return await all(
     "SELECT n.id,n.title,n.body,n.created,n.scope,i.seen FROM inbox i JOIN announcements n ON n.id=i.notice WHERE i.uid=? ORDER BY n.id DESC",
     uid,
   );
 }
-function tickets(uid) {
-  let list = all(
+async function tickets(uid) {
+  let list = await all(
     "SELECT t.*,u.name,u.name_en FROM tickets t JOIN users u ON u.id=t.uid " +
       (uid ? "WHERE t.uid=? " : "") +
       "ORDER BY t.updated DESC,t.id DESC",
     ...(uid ? [uid] : []),
   );
-  const messages = all(
+  const messages = await all(
     "SELECT r.*,u.name,u.name_en FROM replies r LEFT JOIN users u ON r.actor=u.id JOIN tickets t ON t.id=r.tid " +
       (uid ? "WHERE t.uid=? " : "") +
       "ORDER BY r.id",
@@ -75,29 +42,30 @@ function tickets(uid) {
   const by = Object.groupBy(messages, (m) => m.tid);
   return list.map((t) => ({ ...t, messages: by[t.id] || [] }));
 }
-function memberInfo(u) {
+async function memberInfo(u) {
   return {
-    tickets: tickets(u.id),
-    inbox: inbox(u.id),
-    bookmarks: all("SELECT cid FROM bookmarks WHERE uid=?", u.id).map((x) => x.cid),
-    notes: all("SELECT * FROM notes WHERE uid=? ORDER BY updated DESC", u.id),
-    devices: one("SELECT COUNT(*) AS n FROM sessions WHERE uid=? AND expires>?", u.id, Date.now()).n,
+    tickets: await tickets(u.id),
+    inbox: await inbox(u.id),
+    bookmarks: (await all("SELECT cid FROM bookmarks WHERE uid=?", u.id)).map((x) => x.cid),
+    notes: await all("SELECT * FROM notes WHERE uid=? ORDER BY updated DESC", u.id),
+    devices: (await one("SELECT COUNT(*) AS n FROM sessions WHERE uid=? AND expires>?", u.id, Date.now()))
+      .n,
   };
 }
-function staffInfo() {
+async function staffInfo() {
   return {
-    tickets: tickets(),
-    groups: all("SELECT * FROM groups_list ORDER BY id DESC").map((g) => ({
+    tickets: await tickets(),
+    groups: (await all("SELECT * FROM groups_list ORDER BY id DESC")).map((g) => ({
       ...g,
       ids: JSON.parse(g.ids),
     })),
-    sent: all(
-      "SELECT n.*,u.name,u.name_en,COUNT(i.uid) AS total,COUNT(i.seen) AS seen FROM announcements n JOIN users u ON n.actor=u.id JOIN inbox i ON i.notice=n.id WHERE n.scope!='system' GROUP BY n.id ORDER BY n.id DESC LIMIT 150",
+    sent: await all(
+      "SELECT n.*,u.name,u.name_en,COUNT(i.uid) AS total,COUNT(i.seen) AS seen FROM announcements n JOIN users u ON n.actor=u.id JOIN inbox i ON i.notice=n.id WHERE n.scope!='system' GROUP BY n.id,u.id ORDER BY n.id DESC LIMIT 150",
     ),
-    enrollments: all("SELECT uid,cid FROM orders WHERE status='paid'"),
+    enrollments: await all("SELECT uid,cid FROM orders WHERE status='paid'"),
   };
 }
-function action({
+async function action({
   route,
   user: u,
   staff,
@@ -116,21 +84,21 @@ function action({
   owned,
 }) {
   const id = u.id;
-  function recipients(ids) {
+  async function recipients(ids) {
     valid(Array.isArray(ids) && ids.length > 0 && ids.length <= 10000, "اختار مستلم واحد على الأقل");
     const set = new Set(ids.map((x) => integer(x)));
-    const good = all("SELECT id FROM users WHERE status!='blocked'")
+    const good = (await all("SELECT id FROM users WHERE status!='blocked'"))
       .filter((x) => set.has(x.id))
       .map((x) => x.id);
     valid(good.length === set.size, "راجع قائمة المستلمين");
     return good;
   }
-  function verify() {
-    throttle("pw" + id);
+  async function verify() {
+    await throttle("pw" + id);
     check(
       typeof b.old === "string" &&
         b.old.length <= 128 &&
-        match(b.old, one("SELECT hash FROM users WHERE id=?", id).hash),
+        match(b.old, (await one("SELECT hash FROM users WHERE id=?", id)).hash),
       "كلمة المرور الحالية غير صحيحة",
     );
   }
@@ -143,7 +111,7 @@ function action({
       const phone = normalize(b.phone || u.phone);
       valid(email ? /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) : owner, "راجع البريد الإلكتروني");
       if (phone !== u.phone || email !== u.email) {
-        verify();
+        await verify();
         if (phone !== u.phone) {
           check(!owner);
           valid(
@@ -152,8 +120,8 @@ function action({
           );
         }
       }
-      return tx(() => {
-        run(
+      return tx(async () => {
+        await run(
           "UPDATE users SET name=?,name_en=?,email=?,phone=?,bio=? WHERE id=?",
           name,
           nameEn,
@@ -163,87 +131,103 @@ function action({
           id,
         );
         if (phone !== u.phone || email !== u.email)
-          run("DELETE FROM sessions WHERE uid=? AND hash<>?", id, sid);
-        log("تحديث الملف الشخصي");
+          await run("DELETE FROM sessions WHERE uid=? AND hash<>?", id, sid);
+        await log("تحديث الملف الشخصي");
         return { ok: true };
       });
     }
     case "/api/other-sessions":
-      run("DELETE FROM sessions WHERE uid=? AND hash<>?", id, sid);
+      await run("DELETE FROM sessions WHERE uid=? AND hash<>?", id, sid);
       return { ok: true };
     case "/api/read": {
-      if (b.all === true) run("UPDATE inbox SET seen=unixepoch() WHERE uid=? AND seen IS NULL", id);
+      if (b.all === true)
+        await run(
+          "UPDATE inbox SET seen=floor(extract(epoch from now()))::bigint WHERE uid=? AND seen IS NULL",
+          id,
+        );
       else
         check(
-          run(
-            "UPDATE inbox SET seen=COALESCE(seen,unixepoch()) WHERE uid=? AND notice=?",
-            id,
-            integer(b.id),
+          (
+            await run(
+              "UPDATE inbox SET seen=COALESCE(seen,floor(extract(epoch from now()))::bigint) WHERE uid=? AND notice=?",
+              id,
+              integer(b.id),
+            )
           ).changes,
         );
-      return inbox(id);
+      return await inbox(id);
     }
     case "/api/bookmark": {
-      let c = course(b.id);
-      check(c.published || owned(u, b.id));
-      if (b.save === true) run("INSERT OR IGNORE INTO bookmarks VALUES(?,?)", id, c.id);
-      else run("DELETE FROM bookmarks WHERE uid=? AND cid=?", id, c.id);
+      let c = await course(b.id);
+      check(c.published || (await owned(u, b.id)));
+      if (b.save === true) await run("INSERT INTO bookmarks VALUES(?,?) ON CONFLICT DO NOTHING", id, c.id);
+      else await run("DELETE FROM bookmarks WHERE uid=? AND cid=?", id, c.id);
       return { ok: true };
     }
     case "/api/note": {
-      const c = course(b.cid);
-      check(owned(u, c.id) && lesson(c, b.file));
+      const c = await course(b.cid);
+      check((await owned(u, c.id)) && lesson(c, b.file));
       let text = str(b.body, 4000, 0);
       if (text)
-        run("INSERT OR REPLACE INTO notes(uid,cid,lesson,body) VALUES(?,?,?,?)", id, c.id, b.file, text);
-      else run("DELETE FROM notes WHERE uid=? AND cid=? AND lesson=?", id, c.id, b.file);
+        await run(
+          "INSERT INTO notes(uid,cid,lesson,body) VALUES(?,?,?,?) ON CONFLICT(uid,cid,lesson) DO UPDATE SET body=excluded.body,updated=excluded.updated",
+          id,
+          c.id,
+          b.file,
+          text,
+        );
+      else await run("DELETE FROM notes WHERE uid=? AND cid=? AND lesson=?", id, c.id, b.file);
       return { ok: true };
     }
     case "/api/ticket": {
-      throttle("ticket" + id, 12);
+      await throttle("ticket" + id, 12);
       const uid = b.uid ? integer(b.uid) : id;
       check(uid === id || staff);
-      valid(one("SELECT id FROM users WHERE id=? AND status!='blocked'", uid));
-      return tx(() => {
+      valid(await one("SELECT id FROM users WHERE id=? AND status!='blocked'", uid));
+      return tx(async () => {
         let question = str(b.question, 2000),
           subject = str(b.subject || "الدعم الفني", 110);
-        const tid = run(
-          "INSERT INTO tickets(uid,question,subject,initiator,updated,assigned) VALUES(?,?,?,?,unixepoch(),?)",
-          uid,
-          question,
-          subject,
-          id,
-          uid === id ? null : id,
-        ).lastInsertRowid;
-        if (uid !== id) publish(id, [uid], "تذكرة جديدة", subject);
-        else
-          publish(
+        const tid = (
+          await run(
+            "INSERT INTO tickets(uid,question,subject,initiator,updated,assigned) VALUES(?,?,?,?,floor(extract(epoch from now()))::bigint,?)",
+            uid,
+            question,
+            subject,
             id,
-            all(
-              "SELECT id FROM users WHERE role IN ('owner','admin') AND status='active' AND id<>?",
-              id,
+            uid === id ? null : id,
+          )
+        ).lastInsertRowid;
+        if (uid !== id) await publish(id, [uid], "تذكرة جديدة", subject);
+        else
+          await publish(
+            id,
+            (
+              await all(
+                "SELECT id FROM users WHERE role IN ('owner','admin') AND status='active' AND id<>?",
+                id,
+              )
             ).map((x) => x.id),
             "تذكرة دعم جديدة",
             subject,
           );
-        log("تذكرة #" + tid);
+        await log("تذكرة #" + tid);
         return { id: tid };
       });
     }
     case "/api/reply":
     case "/api/ticket-status":
     case "/api/assign": {
-      let t = one("SELECT * FROM tickets WHERE id=?", integer(b.id));
+      let t = await one("SELECT * FROM tickets WHERE id=? FOR UPDATE", integer(b.id));
       check(t && (staff || t.uid === id));
-      return tx(() => {
+      return tx(async () => {
         let text;
         if (route === "/api/reply") {
           valid(!t.closed, "افتح التذكرة الأول");
-          throttle("reply" + id, 60);
+          await throttle("reply" + id, 60);
           const body = str(b.answer, 2000);
-          run("INSERT INTO replies(tid,actor,body) VALUES(?,?,?)", t.id, id, body);
-          run(
-            "UPDATE tickets SET updated=unixepoch(),answer=? WHERE id=?",
+          await run("INSERT INTO replies(tid,actor,body) VALUES(?,?,?)", t.id, id, body);
+          await run(
+            "UPDATE tickets SET updated=floor(extract(epoch from now()))::bigint,answer=? WHERE id=?",
             staff && id !== t.uid ? body : "",
             t.id,
           );
@@ -252,76 +236,87 @@ function action({
           check(staff);
           valid(
             !b.uid ||
-              one(
+              (await one(
                 "SELECT 1 FROM users WHERE id=? AND role!='student' AND status='active'",
                 integer(b.uid),
-              ),
+              )),
           );
-          run("UPDATE tickets SET assigned=? WHERE id=?", b.uid || null, t.id);
-          log("تعيين مسؤول للتذكرة #" + t.id);
+          await run("UPDATE tickets SET assigned=? WHERE id=?", b.uid || null, t.id);
+          await log("تعيين مسؤول للتذكرة #" + t.id);
           return { ok: true };
         } else {
           valid(typeof b.closed === "boolean");
-          run("UPDATE tickets SET closed=?,updated=unixepoch() WHERE id=?", +b.closed, t.id);
+          await run(
+            "UPDATE tickets SET closed=?,updated=floor(extract(epoch from now()))::bigint WHERE id=?",
+            +b.closed,
+            t.id,
+          );
           text = b.closed ? "تم إغلاق التذكرة" : "تم فتح التذكرة";
         }
         const to =
           id !== t.uid
             ? [t.uid]
-            : all("SELECT id FROM users WHERE role!='student' AND status='active' AND id<>?", id).map(
-                (x) => x.id,
-              );
-        if (to.length) publish(id, to, text, t.subject + " #" + t.id);
-        log(text + " #" + t.id);
+            : (
+                await all("SELECT id FROM users WHERE role!='student' AND status='active' AND id<>?", id)
+              ).map((x) => x.id);
+        if (to.length) await publish(id, to, text, t.subject + " #" + t.id);
+        await log(text + " #" + t.id);
         return { ok: true };
       });
     }
     case "/api/group": {
       check(staff);
       const name = str(b.name, 70),
-        ids = JSON.stringify(recipients(b.ids));
+        ids = JSON.stringify(await recipients(b.ids));
       if (b.id)
-        valid(run("UPDATE groups_list SET name=?,ids=? WHERE id=?", name, ids, integer(b.id)).changes);
-      else run("INSERT INTO groups_list(name,ids,actor) VALUES(?,?,?)", name, ids, id);
-      log("حفظ مجموعة " + name);
+        valid(
+          (await run("UPDATE groups_list SET name=?,ids=? WHERE id=?", name, ids, integer(b.id))).changes,
+        );
+      else await run("INSERT INTO groups_list(name,ids,actor) VALUES(?,?,?)", name, ids, id);
+      await log("حفظ مجموعة " + name);
       return { ok: true };
     }
     case "/api/remove-group":
       check(staff);
-      valid(run("DELETE FROM groups_list WHERE id=?", integer(b.id)).changes);
-      log("إزالة مجموعة #" + b.id);
+      valid((await run("DELETE FROM groups_list WHERE id=?", integer(b.id))).changes);
+      await log("إزالة مجموعة #" + b.id);
       return { ok: true };
     case "/api/announce": {
       check(staff);
-      throttle("send" + id, 40);
+      await throttle("send" + id, 40);
       const scope = b.scope;
       let ids,
         caption = "";
       if (scope === "all") {
-        ids = all("SELECT id FROM users WHERE status!='blocked'").map((x) => x.id);
+        ids = (await all("SELECT id FROM users WHERE status!='blocked'")).map((x) => x.id);
       } else if (scope === "course") {
-        let c = course(b.cid);
+        let c = await course(b.cid);
         caption = c.title;
-        ids = all(
-          "SELECT uid FROM orders JOIN users u ON u.id=orders.uid WHERE orders.status='paid' AND u.status='active' AND cid=?",
-          c.id,
+        ids = (
+          await all(
+            "SELECT uid FROM orders JOIN users u ON u.id=orders.uid WHERE orders.status='paid' AND u.status='active' AND cid=?",
+            c.id,
+          )
         ).map((x) => x.uid);
       } else if (scope === "group") {
-        let group = one("SELECT * FROM groups_list WHERE id=?", integer(b.group));
+        let group = await one("SELECT * FROM groups_list WHERE id=?", integer(b.group));
         valid(group);
         caption = group.name;
-        ids = JSON.parse(group.ids).filter((uid) =>
-          one("SELECT 1 FROM users WHERE id=? AND status!='blocked'", uid),
-        );
+        ids = (
+          await all(
+            "SELECT id FROM users WHERE status!='blocked' AND id=ANY($1::int[])",
+            JSON.parse(group.ids),
+          )
+        ).map((u) => u.id);
       } else if (scope === "selected") {
-        ids = recipients(b.ids);
-        caption = ids.length === 1 ? one("SELECT name FROM users WHERE id=?", ids[0]).name : "";
+        ids = await recipients(b.ids);
+        caption = ids.length === 1 ? (await one("SELECT name FROM users WHERE id=?", ids[0])).name : "";
       } else valid(false);
       valid(ids.length > 0, "مفيش مستلمين متاحين");
       if (b.count != null) valid(b.count === ids.length, "عدد المستلمين اتغير، حدّث الصفحة");
-      return tx(() => {
-        const notice = publish(id, ids, str(b.title, 110), str(b.body, 2400), scope, caption);
-        log("إرسال إشعار #" + notice + " · " + ids.length);
+      return tx(async () => {
+        const notice = await publish(id, ids, str(b.title, 110), str(b.body, 2400), scope, caption);
+        await log("إرسال إشعار #" + notice + " · " + ids.length);
         return { id: notice, count: ids.length };
       });
     }
@@ -336,15 +331,17 @@ function action({
       valid(/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email), "راجع البريد الإلكتروني");
       const pwd = token().slice(0, 18),
         role = b.role === "admin" ? "admin" : "student";
-      const uid = run(
-        "INSERT INTO users(name,email,phone,hash,role,status) VALUES(?,?,?,?,?,'active')",
-        str(b.name, 80, 2),
-        email,
-        phone,
-        hash(pwd),
-        role,
+      const uid = (
+        await run(
+          "INSERT INTO users(name,email,phone,hash,role,status) VALUES(?,?,?,?,?,'active')",
+          str(b.name, 80, 2),
+          email,
+          phone,
+          hash(pwd),
+          role,
+        )
       ).lastInsertRowid;
-      log("إضافة حساب #" + uid);
+      await log("إضافة حساب #" + uid);
       return { pwd };
     }
   }
