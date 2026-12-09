@@ -1,0 +1,320 @@
+#competitions {
+  padding-block: 72px;
+  max-width: 1110px;
+}
+.challenge + .challenge {
+  border-top: 1px solid var(--line);
+  margin-top: 52px;
+  padding-top: 52px;
+}
+.challengeHead,
+.contestEnd,
+.prizeName,
+.prizeHead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.challengeHead > div:first-child {
+  flex: 1;
+  min-width: min(300px, 100%);
+}
+.challengeHead h2 {
+  margin: 13px 0 3px;
+  font-size: clamp(32px, 4vw, 48px);
+  text-align: start;
+  overflow-wrap: anywhere;
+}
+.challengeHead p {
+  margin: 0;
+  color: var(--sub);
+  overflow-wrap: anywhere;
+}
+.prizeKicker,
+.statusPip,
+.competitionClock,
+.digits {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.prizeKicker {
+  color: var(--mint);
+  font: 600 11px Arial;
+  letter-spacing: 0.18em;
+}
+.prizeKicker svg {
+  width: 22px;
+}
+.prizeGrid {
+  display: grid;
+  grid-template-columns: repeat(var(--cards), minmax(0, 1fr));
+  gap: 18px;
+  margin-top: 27px;
+}
+.prizeGrid button.prizeCard,
+html[data-theme="light"] .prizeGrid button.prizeCard {
+  display: block;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--foreground);
+  padding: 0;
+  border-radius: 18px;
+  white-space: normal;
+  text-align: start;
+  min-width: 0;
+  max-width: 555px;
+}
+.prizePhoto {
+  aspect-ratio: 1.5;
+  position: relative;
+  overflow: hidden;
+  background: #071711;
+  display: grid;
+  place-items: center;
+}
+.prizePhoto img,
+.sprite {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  position: absolute;
+  inset: 0;
+  transition: transform 0.65s ease;
+}
+.sprite {
+  background: url("/images/prizes.png") no-repeat;
+  background-size: 200% 200%;
+  transform: scale(1.014);
+}
+.mac {
+  background-position: 100% 0;
+}
+.iphone {
+  background-position: 0 100%;
+}
+.dahab {
+  background-position: 100% 100%;
+}
+.sprite.trophy {
+  display: grid;
+  place-items: center;
+  color: #96ffd9;
+  background: radial-gradient(#144c3b, #06130f);
+}
+.trophy svg {
+  width: 29%;
+  height: auto;
+}
+@media (prefers-reduced-motion: reduce) {
+  .prizePhoto img,
+  .sprite {
+    transition: none;
+  }
+}
+.prizeCard:hover .prizePhoto > * {
+  transform: scale(1.07);
+}
+.prizeGrid button.prizeCard:hover {
+  border-color: var(--mint);
+}
+.prizeName {
+  padding: 17px;
+  font-size: 19px;
+  font-weight: 700;
+  flex-wrap: nowrap;
+  gap: 6px;
+}
+.prizeName svg {
+  flex: none;
+  width: 18px;
+  color: var(--mint);
+}
+[dir="rtl"] .prizeName svg {
+  transform: scaleX(-1);
+}
+.prizeName bdi,
+.adminContest,
+.contestDetail {
+  overflow-wrap: anywhere;
+}
+.contestEnd {
+  margin-top: 15px;
+  color: var(--sub);
+}
+.contestEnd .link {
+  color: var(--mint);
+  gap: 8px;
+}
+.contestEnd svg {
+  width: 19px;
+}
+.competitionClock {
+  flex-wrap: wrap;
+  gap: 18px;
+}
+.statusPip {
+  padding: 8px 12px;
+  color: var(--mint);
+  font-weight: 700;
+  background: var(--accent);
+  border-radius: 99px;
+  font-size: 15px;
+}
+.statusPip i {
+  width: 7px;
+  height: 7px;
+  background: currentColor;
+  border-radius: 50%;
+}
+.competitionClock:is([data-state="ended"], [data-state="draft"]) .statusPip {
+  color: var(--sub);
+  background: var(--soft);
+}
+.digits {
+  gap: 7px;
+}
+.digits span {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  min-width: 55px;
+  padding: 8px 6px;
+  background: var(--panel);
+}
+.digits b {
+  font: 700 23px Arial;
+  color: var(--foreground);
+}
+.digits small {
+  font-size: 12px;
+  color: var(--sub);
+}
+.contestDetail .prizePhoto,
+.rowPreview,
+.prizeThumbs .prizePhoto {
+  border-radius: 13px;
+  overflow: hidden;
+}
+.contestDetail > * {
+  margin: 15px 0;
+}
+.prizeThumbs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+  gap: 12px;
+  margin: 18px 0;
+}
+.prizeThumbs > div {
+  max-width: 210px;
+}
+.prizeThumbs small {
+  display: block;
+  margin-top: 7px;
+}
+.rowPreview {
+  width: 126px;
+}
+.prizeRow {
+  background: var(--soft);
+  padding: 16px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  margin: 16px 0;
+}
+.contestForm h4,
+.contestForm h3 {
+  margin-block: 18px;
+}
+.contestForm textarea {
+  min-height: 88px;
+}
+.contestForm .fields > * {
+  min-width: 0;
+}
+@media (min-width: 791px) {
+  .bar nav,
+  html[dir="ltr"] .bar nav {
+    position: static;
+    transform: none;
+  }
+  .bar {
+    gap: 8px;
+  }
+  .bar nav {
+    gap: clamp(12px, 1.6vw, 24px);
+  }
+}
+@media (max-width: 930px) {
+  .prizeGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .bar nav {
+    font-size: 14px;
+  }
+  .prizeName {
+    padding: 14px;
+  }
+  .contestForm .fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 600px) {
+  #competitions {
+    width: 92%;
+    padding-block: 45px;
+  }
+  .prizeGrid {
+    gap: 9px;
+    margin-top: 20px;
+  }
+  .prizeName {
+    padding: 12px 9px;
+    font-size: 15px;
+  }
+  .prizeName svg {
+    width: 15px;
+  }
+  .challengeHead,
+  .competitionClock {
+    gap: 12px;
+  }
+  .contestEnd {
+    gap: 8px;
+  }
+  .contestEnd small {
+    font-size: 12px;
+  }
+  .digits span {
+    min-width: 45px;
+  }
+  .digits b {
+    font-size: 19px;
+  }
+  .statusPip {
+    font-size: 13px;
+  }
+  .prizeGrid button.prizeCard {
+    border-radius: 13px;
+  }
+  .prizeRow {
+    padding: 10px;
+  }
+  .contestForm .row {
+    gap: 5px;
+  }
+  .prizeRow .row button {
+    padding-inline: 8px;
+  }
+  .prizeHead {
+    gap: 9px;
+  }
+  .rowPreview {
+    width: 96px;
+  }
+}

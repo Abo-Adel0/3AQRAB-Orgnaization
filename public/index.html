@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>عقرب | 3AQRAB Organization</title>
+    <meta name="theme-color" content="#030506" />
+    <meta
+      name="description"
+      content="اتعرّف على عقرب واستكشف مستويات كل كورس. اشتراك واحد يفتح لك كل مستويات الكورس مدى الحياة."
+    />
+    <link rel="icon" href="/images/logo.webp" />
+    <script src="/theme.js"></script><link rel="stylesheet" href="/style.css" /><link rel="stylesheet" href="/portal.css" />
+    <script defer src="/lesson-player.js"></script>
+    <script defer src="/app.js"></script>
+    <script defer src="/dashboard.js"></script><script defer src="/portal.js"></script>
+  <link rel="stylesheet" href="/contest.css">
+    <script defer src="/uploads.js"></script>
+    <script defer src="/contest.js"></script>
+    <link rel="stylesheet" href="/academy.css"><script defer src="/academy-ui.js"></script>
+  </head>
+  <body>
+    <header>
+      <div class="wrap bar">
+        <a class="brand" href="#home"><img src="/images/logo.webp" alt="3AQRAB" /></a>
+        <nav>
+          <a href="#home">الرئيسية</a><a href="#competitions">المسابقات</a><a href="#courses">الكورسات</a><a href="#feedback" hidden>آراء الأعضاء</a><a href="#faq">الأسئلة الشائعة</a>
+        </nav>
+        <div class="actions" id="account"></div>
+        <button class="mobile" data-do="menu" aria-label="القائمة">
+          <svg viewBox="0 0 24 24"><path d="M3 7h18M3 16h18" /></svg>
+        </button>
+      </div>
+    </header>
+    <main id="home">
+      <section id="hero">
+        <div class="hero">
+          <div class="scene" aria-label="بوابة عقرب المضيئة وحولها طلاب" role="img">
+            <img src="/images/gate.png" alt="" fetchpriority="high" /><canvas></canvas>
+            <div class="marquee" dir="ltr"><b>3AQRAB</b><small>ORGANIZATION</small></div>
+          </div>
+          <div class="heroText">
+            <div class="eyebrow"><i></i><span id="status">مواعيد التسجيل</span></div>
+            <h1>أهلًا بيك في <em>عقرب</em></h1>
+            <p id="caption"></p>
+            <div class="tlabel">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 6v6l4 2" /></svg
+              ><span id="countLabel"></span>
+            </div>
+            <div class="timer" dir="ltr">
+              <div><b>00</b>ساعة</div>
+              <span>:</span>
+              <div><b>00</b>دقيقة</div>
+              <span>:</span>
+              <div><b>00</b>ثانية</div>
+            </div>
+            <div class="ctas">
+              <button id="mainAction" class="primary"></button
+              ><button class="watch" data-do="intro">
+                <span class="play"
+                  ><svg viewBox="0 0 24 24">
+                    <path fill="currentColor" stroke="none" d="M7 4v16l13-8z" /></svg></span
+                >فيديو تعريفي
+              </button>
+            </div>
+            <div class="daily" id="daily"></div>
+          </div>
+        </div>
+      </section>
+      <section class="wrap feature" id="movie">
+          <div class="introcopy">
+            <div class="mini">ABOUT 3AQRAB</div>
+            <h2>اتعرّف على <em>عقرب</em></h2>
+            <p>قبل ما تقدّم، شوف إزاي بتنضم للمنصة وإمتى تقدر تبدأ أول درس في الكورس اللي اخترته.</p>
+            <button class="link" data-do="intro">
+              شاهد الفيديو <svg viewBox="0 0 24 24"><path d="M20 12H4m7 7-7-7 7-7" /></svg>
+            </button>
+          </div>
+          <div class="theater">
+            <video
+              id="intro"
+              src="/images/intro.mp4"
+              controls
+              playsinline
+              preload="none"
+              aria-label="فيديو تعريفي بمنصة عقرب"
+            ></video>
+            <button class="poster" data-do="intro" aria-label="تشغيل الفيديو التعريفي">
+              <img src="/images/logo.webp" alt="" /><span class="play"
+                ><svg viewBox="0 0 24 24">
+                  <path d="M7 4v16l13-8z" fill="currentColor" stroke="none" /></svg
+              ></span>
+            </button>
+          </div>
+      </section>
+      <section class="section wrap" id="competitions" hidden></section>
+      <section class="section wrap" id="courses">
+        <div class="center">
+          <div class="mini">3AQRAB ACADEMY</div>
+          <h2>اختار <em>كورسك</em></h2>
+          <p>كل كورس باشتراك مستقل، وكل مستوياته مفتوحة ليك بعد التفعيل.</p>
+        </div>
+        <div id="catalog"></div>
+      </section>
+      <section class="section wrap" id="feedback" hidden></section>
+      <section class="section wrap" id="faq">
+        <div>
+          <div class="mini">FAQ</div>
+          <h2>أسئلة <em>متكررة</em></h2>
+        </div>
+        <div class="faqList">
+          <details>
+            <summary>إزاي أنضم لعقرب؟</summary>
+            <p id="hours"></p>
+          </details>
+          <details>
+            <summary>الاشتراك بيشمل كل الكورسات؟</summary>
+            <p>
+              كل اشتراك بيفتح الكورس اللي اخترته بكل مستوياته الحالية واللي تتضاف له بعدين، من غير تجديد.
+              أي كورس تاني له اشتراك منفصل.
+            </p>
+          </details>
+          <details>
+            <summary>إيه طرق الدفع المتاحة؟</summary>
+            <p>
+              بعد قبول طلبك، اختار الكورس عشان تشوف المبلغ ورقم التحويل لفودافون كاش أو إنستا باي. ارفع
+              صورة الإيصال ورقم العملية، وتابع حالة المراجعة من حسابك.
+            </p>
+          </details>
+          <details>
+            <summary>أقدر أكمّل دروسي والتسجيل مقفول؟</summary>
+            <p>أيوه، سجّل دخولك في أي وقت وافتح «كورساتي». هتلاقي تقدمك محفوظ وتقدر تكمّل من آخر درس.</p>
+          </details>
+          <details>
+            <summary>أعمل إيه لو التحويل لسه قيد المراجعة؟</summary>
+            <p>
+              متكررش التحويل. راجع حالة الطلب من حسابك، ولو محتاج مساعدة ابعت تذكرة للدعم برقم الطلب.
+            </p>
+          </details>
+        </div>
+      </section>
+    </main>
+    <main id="workspace" class="wrap" hidden></main>
+    <footer><div class="wrap" id="footer"></div></footer>
+    <dialog id="panel"></dialog>
+    <div role="status" id="toast" hidden></div>
+  </body>
+</html>

@@ -1,0 +1,12 @@
+.env*
+data/
+*.sqlite*
+node_modules/
+tests/
+*.zip
+owner-initial.json
+owners.js
+server.js
+local-db.js
+*.cmd
+dist/

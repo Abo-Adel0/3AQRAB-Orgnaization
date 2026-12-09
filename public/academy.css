@@ -1,0 +1,348 @@
+/* Community, assessments and reporting share the portal's color and type tokens. */
+.acReviewHead,
+.acLayout li,
+.acReviews article footer,
+.acPages,
+.acOption,
+.acReviewHead .acRating {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.acReviewHead h2 {
+  margin: 0.3rem 0;
+}
+.acReviewHead p,
+.acReviews small,
+.acReviewHead small,
+.acPages small,
+.acStats small {
+  color: var(--sub);
+}
+.acRating {
+  flex-wrap: wrap;
+  max-width: 10rem;
+}
+.acRating b {
+  font-size: 2.8rem;
+  line-height: 1;
+}
+.acRating span,
+.acStars {
+  color: var(--mint);
+}
+.acRating small {
+  flex-basis: 100%;
+}
+.acReviews {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
+  gap: 1rem;
+  margin: 1.5rem 0;
+}
+.acReviews article,
+.acStats > div,
+.acTable {
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+}
+.acReviews article {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+  padding: 1.3rem;
+  min-height: 148px;
+}
+.acStars {
+  letter-spacing: 0.12em;
+  font-family: system-ui, sans-serif;
+  font-size: 1.25rem;
+  display: inline-block;
+}
+.acStars span {
+  color: var(--sub);
+}
+.acReviews article p,
+.acList p {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin: 0.2rem 0;
+  font-size: 1rem;
+}
+.acReviews article footer {
+  margin-top: auto;
+  background: none;
+  border: 0;
+  padding: 0.65rem 0 0;
+  flex-wrap: wrap;
+}
+.acReviews time {
+  font-size: 0.72rem;
+  color: var(--sub);
+}
+.acStarPick,
+.acQuestion {
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 1rem;
+  margin: 1rem 0;
+  min-width: 0;
+}
+.acStarPick > div {
+  display: flex;
+  gap: 0.35rem;
+  justify-content: center;
+}
+.acStarPick label {
+  position: relative;
+  text-align: center;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 0.4rem 0.55rem;
+  display: grid;
+  color: var(--sub);
+}
+.acStarPick label span {
+  font-size: 1.85rem;
+  line-height: 1.1;
+}
+.acStarPick input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+}
+.acStarPick label:has(input:checked) {
+  outline: 2px solid var(--mint);
+}
+.acStarPick label:has(input:checked),
+.acStarPick label:has(~ label input:checked) {
+  color: var(--mint);
+}
+.acStarPick label:focus-within {
+  outline: 2px dashed var(--ink);
+}
+.acLayout ol {
+  padding: 0;
+  list-style: none;
+  counter-reset: position;
+}
+.acLayout li {
+  counter-increment: position;
+  border-bottom: 1px solid var(--line);
+  padding: 0.5rem 0;
+}
+.acLayout li:before {
+  content: counter(position, decimal-leading-zero);
+  font-variant-numeric: tabular-nums;
+  color: var(--sub);
+}
+.acLayout li b {
+  flex: 1;
+}
+.acLayout li div {
+  display: flex;
+  gap: 0.3rem;
+}
+.acLayout li button {
+  min-width: 40px;
+  padding: 0.3rem 0.65rem;
+}
+.acLayout li:first-child [data-ac="move-up"],
+.acLayout li:last-child [data-ac="move-down"] {
+  visibility: hidden;
+}
+.portal .identity .avatar,
+.box .avatar {
+  width: 86px;
+  height: 86px;
+  flex: none;
+}
+.portal .box .avatar {
+  width: 108px;
+  height: 108px;
+}
+.photoZoom {
+  display: block;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  border-radius: 50%;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+  background: transparent;
+}
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.acFullPhoto {
+  display: block;
+  max-width: 100%;
+  width: auto;
+  max-height: 72dvh;
+  object-fit: contain;
+  margin: auto;
+  border-radius: 14px;
+}
+#panel:has(.acFullPhoto) {
+  width: min(860px, 94vw);
+}
+.acTools,
+.acFilters,
+.acStats,
+.acPages,
+.acBox,
+.acExamBtn {
+  margin-block: 1rem;
+}
+.acTools {
+  justify-content: flex-start;
+}
+.acStats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 0.6rem;
+}
+.acStats > div {
+  padding: 0.85rem 1rem;
+  min-width: 0;
+}
+.acStats strong {
+  display: block;
+  font-size: 1.6rem;
+  color: var(--mint);
+  font-variant-numeric: tabular-nums;
+}
+.acFilters {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  gap: 0.65rem;
+  align-items: end;
+}
+.acFilters label {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.acTable {
+  overflow: auto;
+  max-width: 100%;
+  min-width: 0;
+}
+.acTable table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+  text-align: start;
+  white-space: nowrap;
+}
+.acTable caption {
+  padding: 1rem;
+  text-align: start;
+  font-weight: 700;
+}
+.acTable th,
+.acTable td {
+  padding: 0.8rem 0.95rem;
+  text-align: start;
+  border-top: 1px solid var(--line);
+}
+.acTable th {
+  color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 7%, var(--surface));
+}
+.acTable tbody tr:hover {
+  background: color-mix(in srgb, var(--mint) 4%, var(--surface));
+}
+.acActions {
+  flex-wrap: nowrap !important;
+}
+.acTable button,
+.acPages button {
+  font-size: 0.8rem;
+  padding: 0.35rem 0.65rem;
+}
+.acPages {
+  justify-content: flex-end;
+  margin-block: 0.5rem 1.3rem;
+}
+.acPages button:disabled {
+  opacity: 0.4;
+}
+.portalMain,
+#view {
+  min-width: 0;
+}
+.acQuestion legend {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+  padding-inline: 0.4rem;
+  font-weight: bold;
+}
+.acQuestion textarea,
+.acOption input[type="text"] {
+  width: 100%;
+}
+.acOption {
+  margin: 0.35rem 0;
+  gap: 0.55rem;
+}
+.acOption input[data-correct],
+.acAnswer input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  accent-color: var(--mint);
+}
+.acOption button {
+  padding: 0.25rem 0.6rem;
+}
+.acAnswer {
+  display: flex !important;
+  gap: 0.65rem;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 0.65rem;
+  overflow-wrap: anywhere;
+}
+.acAnswer:has(input:checked) {
+  border-color: var(--mint);
+}
+@media (max-width: 650px) {
+  .portal .identity .avatar {
+    height: 66px;
+    width: 66px;
+  }
+  .acStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .acReviewHead {
+    align-items: start;
+  }
+  .acRating {
+    max-width: 6rem;
+  }
+  .acReviewHead .acRating {
+    gap: 0.35rem;
+  }
+  .acRating b {
+    font-size: 2rem;
+  }
+  .acReviewHead h2 {
+    font-size: 2rem;
+  }
+  .acStarPick label {
+    padding: 0.35rem;
+  }
+  .acTable th,
+  .acTable td {
+    padding: 0.65rem;
+  }
+  .acOption {
+    gap: 0.3rem;
+  }
+}
