@@ -6,6 +6,7 @@ const sections = [
   "movie",
   "competitions",
   "courses",
+  "books",
   "feedback",
   "faq",
 ];
@@ -24,9 +25,10 @@ const resultFields =
   "a.id,a.uid,a.cid,a.exam,a.course_title,a.lesson_title,a.title,a.pass,a.total,a.score,a.started,a.finished,a.retry";
 async function layout() {
   const row = await one("SELECT sections,feedback FROM home_layout WHERE id=1");
-  return row
-    ? { sections: JSON.parse(row.sections), feedback: row.feedback }
-    : { sections, feedback: true };
+  if (!row) return { sections, feedback: true };
+  const saved=JSON.parse(row.sections);
+  if(!saved.includes("books")) saved.splice(saved.indexOf("courses")+1,0,"books");
+  return { sections:saved, feedback:row.feedback };
 }
 async function publicData(user) {
   const homeLayout = await layout();

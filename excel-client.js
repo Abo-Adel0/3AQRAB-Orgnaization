@@ -1,4 +1,5 @@
-import { strToU8, zipSync } from "fflate";
+(function () {
+const { strToU8, zipSync } = window.fflate;
 
 const xml = (value) =>
   String(value ?? "")
@@ -69,3 +70,5 @@ window.exportWorkbook = function (name, headers, rows, rtl) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 20000);
 };
+
+})();

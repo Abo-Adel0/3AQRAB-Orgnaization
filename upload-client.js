@@ -1,5 +1,4 @@
-import "./excel-client.js";
-import { Upload } from "tus-js-client";
+
 window.uploadAsset = async function (name, file, headers = {}, onProgress) {
   const url = new URL("/api/" + name, location.origin);
   const op = url.pathname.split("/").pop();
@@ -26,7 +25,7 @@ window.uploadAsset = async function (name, file, headers = {}, onProgress) {
     if (!res.ok) throw Error(message);
   } else if (grant.provider === "bunny") {
     await new Promise((resolve, reject) => {
-      const up = new Upload(file, {
+      const up = new window.tus.Upload(file, {
         endpoint: grant.endpoint,
         headers: grant.headers,
         retryDelays: [0, 1500, 4000, 10000, 20000],

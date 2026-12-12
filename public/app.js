@@ -182,7 +182,7 @@ function footer() {
         : `<span aria-disabled="true">${linkNames[k]}</span>`;
   $("#footer").innerHTML =
     `<div class="footgrid"><div><a class="brand" href="#home"><img src="/images/logo.webp" alt="عقرب"></a><p>منصة عقرب التعليمية<br>اختار مجالك، وكمّل كل مستوى في وقتك.</p></div>
-<div><h4>المنصة</h4><a href="#home">الرئيسية</a><a href="#competitions">المسابقات</a><a href="#courses">الكورسات</a>${btn("اتعرّف علينا", "intro", "link")}${btn(state.user ? "حسابي" : "تسجيل الدخول", state.user ? "profile" : "login", "link")}<a href="#faq">الأسئلة الشائعة</a></div>
+<div><h4>المنصة</h4><a href="#home">الرئيسية</a><a href="#competitions">المسابقات</a><a href="#courses">الكورسات</a>${btn("اتعرّف علينا", "intro", "link")}${btn(state.user ? "حسابي" : "تسجيل الدخول", state.user ? "profile" : "login", "link")}<a href="#books">الكتب</a><a href="#faq">الأسئلة الشائعة</a></div>
 <div><h4>الدعم والسياسات</h4>${btn("الدعم الفني", "support", "link")}${["contact", "terms", "privacy", "refund"].map(item).join("")}</div>
 <div><h4>تابعنا</h4>${["facebook", "instagram", "telegram", "youtube", "whatsapp", "tiktok"].map(item).join("")}</div></div>
 <div class="footnote"><span>© ${new Date().getFullYear()} 3AQRAB Organization • جميع الحقوق محفوظة</span><span dir="ltr">Developed by ${links.developer ? `<a href="${esc(links.developer)}" target="_blank" rel="noopener">Eng. Youssef Adel</a>` : "<b>Eng. Youssef Adel</b>"}</span></div>`;
@@ -398,6 +398,7 @@ async function loadState() {
   footer();
   drawContests();
   Academy.home();
+  Bookshop.home();
 }
 function go(hash) {
   panel.close();
@@ -422,7 +423,7 @@ async function route() {
   $("#home").hidden = account;
   if (!account) {
     work.innerHTML = "";
-    if (["faq", "courses", "movie", "competitions","feedback","hero"].includes(hash)) $("#" + hash).scrollIntoView();
+    if (["faq", "courses", "movie", "competitions","feedback","hero","books"].includes(hash)) $("#" + hash).scrollIntoView();
     else window.scrollTo(0, 0);
     return;
   }
@@ -538,6 +539,7 @@ document.addEventListener("submit", async (e) => {
       await api(a, b);
       panel.close();
       await loadState();
+      if (Bookshop.resumeOrder()) return;
       if (wanted && state.user.status === "active" && courseBy(wanted) && !courseBy(wanted).access) {
         detail(wanted);
         wanted = null;

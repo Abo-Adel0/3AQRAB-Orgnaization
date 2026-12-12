@@ -1,0 +1,352 @@
+#books {
+  scroll-margin-top: 22px;
+}
+.shopHeading {
+  margin-bottom: 30px;
+}
+.shopHeading h2 {
+  margin: 0.45rem 0 0;
+}
+.shopSpread {
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  align-items: center;
+  gap: clamp(26px, 5.5vw, 82px);
+  direction: ltr;
+}
+.shopArt,
+.shopDetails {
+  min-width: 0;
+  position: relative;
+}
+html[dir="rtl"] .shopDetails,
+html[dir="rtl"] .shopArt {
+  direction: rtl;
+}
+.shopArt .shopExpand {
+  position: absolute;
+  inset-inline-end: 18px;
+  top: 18px;
+  display: grid;
+  place-items: center;
+  width: 39px;
+  height: 39px;
+  background: #091e19be;
+  color: #d4f9e9;
+  border-radius: 50%;
+  border: 1px solid #97d1bc4a;
+  padding: 0;
+}
+.shopArt .shopExpand svg {
+  width: 19px;
+  height: 19px;
+}
+.shopPill,
+.shopPrice,
+.shopDelivery,
+.shopBar,
+.shopBrowse,
+.shopProduct,
+.shopShelf button,
+.shopSummary > div {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.shopPill {
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--mint);
+}
+.shopPill svg,
+.shopDelivery svg,
+.shopOrder svg {
+  width: 21px;
+  height: 21px;
+  vertical-align: middle;
+}
+.shopPill i {
+  height: 4px;
+  width: 4px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.shopDetails h3 {
+  margin: 18px 0 12px;
+  font-weight: 900;
+  letter-spacing: -0.025em;
+  line-height: 1.19;
+  font-size: clamp(34px, 3.3vw, 54px);
+  overflow-wrap: anywhere;
+}
+.shopDescription,
+.shopDetails p,
+.shopAuthor {
+  color: var(--sub);
+  font-size: 18px;
+  line-height: 1.9;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+.shopAuthor {
+  color: var(--foreground);
+  font-size: 17px;
+}
+.shopPrice {
+  border-top: 1px solid var(--line);
+  padding-top: 1rem;
+  gap: 20px;
+  margin-top: 26px;
+}
+.shopPrice strong {
+  font-size: 2.1rem;
+  color: var(--mint);
+}
+.shopPrice span {
+  font-size: 14px;
+  border: 1px solid var(--line);
+  border-radius: 40px;
+  padding: 2px 12px;
+}
+.shopDelivery {
+  font-size: 16px;
+  color: var(--sub);
+}
+.shopBar {
+  margin-top: 1.6rem;
+  flex-wrap: wrap;
+}
+.shopBar .primary {
+  min-height: 54px;
+  padding-inline: 36px;
+  gap: 22px;
+}
+.shopBrowse {
+  margin: 2.25rem 0 1rem;
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+.shopBrowse h3 {
+  margin: 0;
+  font-size: 1.4rem;
+}
+.shopBrowse input {
+  max-width: 320px;
+  margin: 0;
+}
+.shopShelf {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(248px, 100%), 1fr));
+  max-height: 410px;
+  overflow: auto;
+  padding: 4px;
+}
+.shopShelf button {
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  padding: 12px 15px;
+  justify-content: start;
+  text-align: start;
+  min-width: 0;
+}
+.shopShelf button[aria-pressed="true"] {
+  border-color: var(--mint);
+  background: color-mix(in srgb, var(--mint) 7%, var(--surface));
+}
+.shopShelf button span {
+  display: grid;
+  gap: 0.3rem;
+  min-width: 0;
+}
+.shopShelf strong,
+.shopProduct strong {
+  display: block;
+  overflow-wrap: anywhere;
+}
+.shopShelf small {
+  color: var(--mint);
+}
+.shopProduct img,
+.shopShelf img {
+  width: 55px;
+  height: 75px;
+  object-fit: contain;
+  flex: none;
+  border-radius: 3px;
+  filter: drop-shadow(1px 4px 5px #0004);
+}
+.shopProduct p {
+  margin: 0.1rem 0;
+}
+.shopProduct {
+  word-break: break-word;
+  min-width: 0;
+  max-width: 100%;
+}
+.shopEditor,
+.shopOrder {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.shopEditTop {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  align-items: center;
+  gap: 22px;
+}
+.shopEditTop > div {
+  min-width: 0;
+}
+.shopEditTop aq-book {
+  height: clamp(330px, 35vw, 470px);
+}
+.shopEditTop input[type="color"] {
+  height: 45px;
+  width: 100%;
+  padding: 0.32rem;
+  cursor: pointer;
+}
+.shopEditTop input[type="file"] {
+  max-width: 100%;
+  overflow: hidden;
+  font-size: 0.88rem;
+}
+.shopSummary {
+  margin-block: 12px;
+  padding: 12px 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+}
+.shopSummary > div {
+  justify-content: space-between;
+}
+.shopSummary strong,
+.shopStatus {
+  color: var(--mint);
+}
+.shopReceipt {
+  text-align: center;
+}
+.shopReceipt svg {
+  color: var(--mint);
+  width: 60px;
+  height: 60px;
+}
+#panel:has(.shopBig) {
+  width: min(95vw, 870px);
+  padding: 17px;
+}
+#panel:has(.shopBig) h3 {
+  font-size: 1.15rem;
+  margin: 0.7rem 0 1.2rem;
+  padding-inline-end: 48px;
+}
+#panel .shopBig {
+  height: 68dvh;
+  max-height: 820px;
+}
+#panel:has([data-shop-form="order"]) {
+  width: min(94vw, 670px);
+}
+#panel [data-shop-form="order"] textarea {
+  min-height: 74px;
+}
+#panel [data-shop-form="order"] input,
+#panel [data-shop-form="order"] textarea {
+  font-size: 16px;
+}
+.shopOrder h4 {
+  font-size: 1.25rem;
+  margin: 0.4rem 0;
+}
+.shopOrder p {
+  white-space: pre-line;
+}
+.shopOrder .row {
+  flex-wrap: wrap;
+}
+@media (min-width: 791px) {
+  .bar nav {
+    position: static;
+    transform: none;
+    gap: clamp(10px, 1.4vw, 24px);
+    font-size: clamp(13px, 1.17vw, 16px);
+  }
+  .bar {
+    gap: 12px;
+  }
+}
+@media (min-width: 791px) and (max-width: 1000px) {
+  .bar nav,
+  html[dir="ltr"] .bar nav {
+    gap: 10px;
+    font-size: 13px;
+  }
+  .bar .brand img {
+    width: 72px;
+  }
+  .bar .actions {
+    gap: 5px;
+  }
+  .bar .actions .ib,
+  .bar .actions .silver {
+    width: 35px;
+    height: 35px;
+  }
+  .bar .topAdmin {
+    font-size: 13px;
+    padding-inline: 1px;
+  }
+}
+@media (max-width: 790px) {
+  .shopSpread,
+  .shopEditTop {
+    grid-template-columns: 1fr;
+    gap: 1.3rem;
+  }
+  .shopHeading {
+    margin-bottom: 19px;
+  }
+  .shopHeading h2 {
+    font-size: 2.4rem;
+  }
+  .shopDetails h3 {
+    font-size: 2.1rem;
+  }
+  .shopDescription,
+  .shopDetails p,
+  .shopAuthor {
+    font-size: 16px;
+  }
+  .shopBar .primary {
+    flex: 1;
+  }
+  .shopArt .shopExpand {
+    inset-inline-end: 12px;
+    top: 12px;
+    width: 36px;
+    height: 36px;
+  }
+  .shopEditTop aq-book {
+    height: 340px;
+  }
+  .shopShelf {
+    grid-template-columns: 1fr;
+  }
+}
+
+.shopHeading .mini {
+  justify-content: flex-start;
+}
+.shopHeading h2 {
+  text-align: start;
+}
+.shopDetails .shopBar .primary svg {
+  width: 21px;
+  height: 21px;
+}
+html[dir="ltr"] .shopBar .primary svg {
+  transform: rotate(180deg);
+}

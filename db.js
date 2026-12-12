@@ -129,6 +129,12 @@ async function ready() {
         }
         await run("INSERT INTO migrations VALUES('v6.0')");
       }
+      if (!(await one("SELECT name FROM migrations WHERE name='v6.1'"))) {
+        for (const statement of require("./bookshop").migration.split(";")) {
+          if (statement.trim()) await query(statement, []);
+        }
+        await run("INSERT INTO migrations VALUES('v6.1')");
+      }
     }).catch((e) => {
       initializing = null;
       throw e;

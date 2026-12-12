@@ -31,6 +31,8 @@ function adminView() {
     review = orders.filter((o) => o.status === "review"),
     paid = orders.filter((o) => o.status === "paid"),
     view = $("#view");
+  if (activeTab === "books") return Bookshop.manage();
+  if (activeTab === "shipments") return Bookshop.orders(true);
   if(activeTab==="people") return Academy.students();
   if(activeTab==="grades") return Academy.grades();
   if(activeTab==="feedback") return Academy.moderation();

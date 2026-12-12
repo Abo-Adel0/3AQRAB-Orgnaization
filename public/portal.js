@@ -82,6 +82,7 @@ function shell(admin, active, items) {
   let u = state.user;
   const icons = {
     summary: "home",
+    books: "books", shipments: "orders",
     competitions: "trophy",
     people: "profile",
     courses: "learn",
@@ -155,6 +156,7 @@ function profile() {
     mine = state.courses.filter((c) => c.access),
     saved = state.courses.filter((c) => state.bookmarks.includes(c.id));
   shell(false, active, myNav);
+  if (active === "shipments") return Bookshop.orders(false);
   if (active === "grades") return Academy.myGrades();
   const view = $("#view"),
     explore = btn(t("تصفّح الكورسات", "Explore courses") + arrow, "catalog", "primary");

@@ -348,5 +348,14 @@
   "جاوب على كل الأسئلة": "Answer every question",
   "اختار آخر محاولة للطالب": "Choose the latest attempt for this student",
   "الامتحان ده اتغيّر أو اتشال من الدرس": "This exam has changed or was removed from the lesson",
-  "الطالب مش موجود": "Student not found"
+  "الطالب مش موجود": "Student not found",
+  "الكتب": "Books",
+  "الكتاب غير متاح": "This book is unavailable",
+  "الكمية المطلوبة غير متاحة دلوقتي": "There are not enough copies in stock",
+  "السعر أو تكلفة الشحن اتغيّرت، حدّث الصفحة قبل الطلب": "The price or shipping fee changed. Refresh before placing an order.",
+  "اختار صورة غلاف صالحة": "Choose a valid cover image",
+  "بيانات الكتاب اتغيرت، حدّث القائمة وجرّب تاني": "The book changed. Refresh the list and try again.",
+  "ارفع الغلاف الأمامي": "Upload the front cover",
+  "حالة الطلب اتغيّرت، حدّث القائمة": "This order changed. Refresh the list.",
+  "الغلاف غير متاح": "This cover is unavailable"
 }

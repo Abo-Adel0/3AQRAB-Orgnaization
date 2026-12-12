@@ -1,3 +1,4 @@
+const bookshop = require("./bookshop");
 const academy = require("./academy");
 const locale = require("./dictionary"),
   community = require("./community"),
@@ -71,6 +72,7 @@ async function handle(req, res, url, route, get, b) {
     cookie(key, 604800);
     return send();
   }
+  if (get && route === "/api/book-art") return bookshop.art(url, staff, check, integer);
   if (route === "/api/prize" && get) {
     const file = url.searchParams.get("file");
     check(
@@ -117,6 +119,7 @@ async function handle(req, res, url, route, get, b) {
       });
     return send({
       ...(await academy.publicData(user)),
+      ...(await bookshop.publicData(user)),
       contests: await contests.list(false),
       cfg,
       dictionary: /(?:^|;\s*)lang=en(?:;|$)/.test(req.headers.cookie || "")
@@ -168,6 +171,7 @@ async function handle(req, res, url, route, get, b) {
   }
   check(user && user.status !== "blocked", "سجّل الدخول الأول", 401);
   if (!get) {
+    if (route.startsWith("/api/book-")) return bookshop.action({ route, b, user, staff, check, valid, str, integer, normalize, log });
     const result = await academy.action({route,b,user,staff,owner,check,valid,str,integer,password,normalize,owned,course,lesson,log});
     if (result !== undefined) return send(result);
   }
@@ -196,6 +200,7 @@ async function handle(req, res, url, route, get, b) {
       check(staff);
       return send({
         ...(await academy.adminData()),
+        ...(await bookshop.adminData()),
         users: await all(
           "SELECT id,name,name_en,phone,email,role,status,created,note,guardian,bio FROM users WHERE NOT archived ORDER BY id DESC",
         ),
@@ -515,6 +520,7 @@ module.exports = async function request(req, res) {
           ? "/api/" + req.query.endpoint
           : url.pathname,
       get = req.method === "GET" || req.method === "HEAD";
+    const maxBody = route === "/api/book-save" ? 1150000 : 600000;
     let b = {};
     if (!get) {
       check(req.method === "POST" && req.headers["x-aqrab"] === "1");
@@ -531,7 +537,7 @@ module.exports = async function request(req, res) {
         req.setEncoding("utf8");
         for await (const chunk of req) {
           raw += chunk;
-          valid(raw.length <= 600000);
+          valid(raw.length <= maxBody);
         }
         b = raw;
       }
@@ -542,7 +548,7 @@ module.exports = async function request(req, res) {
           valid(false);
         }
       }
-      valid(b && typeof b === "object" && !Array.isArray(b) && JSON.stringify(b).length <= 600000);
+      valid(b && typeof b === "object" && !Array.isArray(b) && JSON.stringify(b).length <= maxBody);
     }
     await ready();
     if (!get && ["/api/login", "/api/signup", "/api/password", "/api/account"].includes(route)) {
@@ -563,6 +569,10 @@ module.exports = async function request(req, res) {
       });
     }
     const data = await transaction(() => handle(req, res, url, route, get, b));
+    if (Buffer.isBuffer(data?.bookImage)) {
+      res.setHeader("Content-Type","image/jpeg");
+      return res.end(data.bookImage);
+    }
     if (data?.redirect) {
       res.statusCode = 302;
       res.setHeader("Location", data.redirect);

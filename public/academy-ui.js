@@ -5,6 +5,7 @@ const Academy = (() => {
     movie: t("الفيديو التعريفي", "Intro video"),
     competitions: t("المسابقات", "Competitions"),
     courses: t("الكورسات", "Courses"),
+    books: t("متجر الكتب", "Bookstore"),
     feedback: t("آراء الأعضاء", "Community reviews"),
     faq: t("الأسئلة الشائعة", "FAQ"),
   };
