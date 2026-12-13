@@ -22,20 +22,20 @@ async function publish(actor, ids, title, body, scope = "system", caption = "") 
 }
 async function inbox(uid) {
   return await all(
-    "SELECT n.id,n.title,n.body,n.created,n.scope,i.seen FROM inbox i JOIN announcements n ON n.id=i.notice WHERE i.uid=? ORDER BY n.id DESC",
+    "SELECT n.id,n.title,n.body,n.created,n.scope,i.seen FROM inbox i JOIN announcements n ON n.id=i.notice WHERE i.uid=? AND n.removed_at IS NULL ORDER BY n.id DESC",
     uid,
   );
 }
 async function tickets(uid) {
   let list = await all(
     "SELECT t.*,u.name,u.name_en FROM tickets t JOIN users u ON u.id=t.uid " +
-      (uid ? "WHERE t.uid=? " : "") +
+      (uid ? "WHERE t.removed_at IS NULL AND t.uid=? " : "WHERE t.removed_at IS NULL ") +
       "ORDER BY t.updated DESC,t.id DESC",
     ...(uid ? [uid] : []),
   );
   const messages = await all(
     "SELECT r.*,u.name,u.name_en FROM replies r LEFT JOIN users u ON r.actor=u.id JOIN tickets t ON t.id=r.tid " +
-      (uid ? "WHERE t.uid=? " : "") +
+      (uid ? "WHERE t.removed_at IS NULL AND t.uid=? " : "WHERE t.removed_at IS NULL ") +
       "ORDER BY r.id",
     ...(uid ? [uid] : []),
   );
@@ -60,7 +60,7 @@ async function staffInfo() {
       ids: JSON.parse(g.ids),
     })),
     sent: await all(
-      "SELECT n.*,u.name,u.name_en,COUNT(i.uid) AS total,COUNT(i.seen) AS seen FROM announcements n JOIN users u ON n.actor=u.id JOIN inbox i ON i.notice=n.id WHERE n.scope!='system' GROUP BY n.id,u.id ORDER BY n.id DESC LIMIT 150",
+      "SELECT n.*,u.name,u.name_en,COUNT(i.uid) AS total,COUNT(i.seen) AS seen FROM announcements n JOIN users u ON n.actor=u.id JOIN inbox i ON i.notice=n.id WHERE n.scope!='system' AND n.removed_at IS NULL GROUP BY n.id,u.id ORDER BY n.id DESC",
     ),
     enrollments: await all("SELECT uid,cid FROM orders WHERE status='paid'"),
   };
@@ -160,7 +160,7 @@ async function action({
     }
     case "/api/bookmark": {
       let c = await course(b.id);
-      check(c.published || (await owned(u, b.id)));
+      check((c.published && !c.removed_at) || (await owned(u, b.id)));
       if (b.save === true) await run("INSERT INTO bookmarks VALUES(?,?) ON CONFLICT DO NOTHING", id, c.id);
       else await run("DELETE FROM bookmarks WHERE uid=? AND cid=?", id, c.id);
       return { ok: true };
@@ -218,7 +218,7 @@ async function action({
     case "/api/reply":
     case "/api/ticket-status":
     case "/api/assign": {
-      let t = await one("SELECT * FROM tickets WHERE id=? FOR UPDATE", integer(b.id));
+      let t = await one("SELECT * FROM tickets WHERE id=? AND removed_at IS NULL FOR UPDATE", integer(b.id));
       check(t && (staff || t.uid === id));
       return tx(async () => {
         let text;

@@ -41,7 +41,7 @@ const statuses = {
 async function publicData(user) {
   return {
     books: await all(
-      "SELECT " + fields + " FROM books WHERE published ORDER BY id DESC",
+      "SELECT " + fields + " FROM books WHERE published AND removed_at IS NULL ORDER BY id DESC",
     ),
     bookOrders: user
       ? await all(
@@ -55,9 +55,9 @@ async function publicData(user) {
 }
 async function adminData() {
   return {
-    books: await all("SELECT " + fields + " FROM books ORDER BY id DESC"),
+    books: await all("SELECT " + fields + " FROM books WHERE removed_at IS NULL ORDER BY id DESC"),
     bookOrders: await all(
-      "SELECT " + orderFields + " FROM book_orders ORDER BY id DESC",
+      "SELECT " + orderFields + " FROM book_orders WHERE removed_at IS NULL ORDER BY id DESC",
     ),
   };
 }
@@ -65,7 +65,7 @@ async function art(url, staff, check, integer) {
   const id = integer(Number(url.searchParams.get("id")));
   const side = url.searchParams.get("side") === "back" ? "back" : "front";
   const row = await one(
-    "SELECT " + side + " AS data FROM books WHERE id=? AND (published OR ?)",
+    "SELECT " + side + " AS data FROM books WHERE id=? AND removed_at IS NULL AND (published OR ?)",
     id,
     Boolean(staff),
   );
@@ -113,7 +113,7 @@ async function save({ b, valid, str, integer, check, log }) {
       `UPDATE books SET title=?,author=?,description=?,pages=?,price=?,shipping=?,stock=?,color=?,published=?,
     front=COALESCE(?::bytea,front), back=CASE WHEN ? THEN NULL ELSE COALESCE(?::bytea,back) END,
     revision=revision+1, cover_version=cover_version+?
-    WHERE id=? AND revision=? RETURNING id`,
+    WHERE id=? AND revision=? AND removed_at IS NULL RETURNING id`,
       ...values,
       front,
       b.removeBack === true,
@@ -153,7 +153,7 @@ async function createOrder({ b, user, check, valid, str, integer, normalize }) {
   const bid = integer(b.bid),
     qty = integer(b.quantity, 20);
   const item = await one(
-    "SELECT id,title,price,shipping,stock,published FROM books WHERE id=? FOR UPDATE",
+    "SELECT id,title,price,shipping,stock,published FROM books WHERE id=? AND removed_at IS NULL FOR UPDATE",
     bid,
   );
   check(item?.published, "الكتاب غير متاح", 404);
@@ -212,7 +212,7 @@ async function updateOrder({
   log,
 }) {
   const current = await one(
-    "SELECT id,bid,uid,status,title,quantity FROM book_orders WHERE id=? FOR UPDATE",
+    "SELECT id,bid,uid,status,title,quantity FROM book_orders WHERE id=? AND removed_at IS NULL FOR UPDATE",
     integer(b.id),
   );
   check(

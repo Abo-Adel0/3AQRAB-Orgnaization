@@ -552,11 +552,16 @@ html[data-theme="light"] :is(header, footer, dialog, .bar.expanded nav) {
   border-color: var(--line);
   color: var(--foreground);
 }
-html[data-theme="light"] :is(.brand img, .scene) {
+html[data-theme="light"] .brand img {
   filter: invert(1) hue-rotate(180deg);
 }
-html[data-theme="light"] .scene {
-  mix-blend-mode: multiply;
+html[data-theme="light"] .gateNight,
+html:not([data-theme="light"]) .gateDay {
+  display: none;
+}
+html[data-theme="light"] .marquee, html[data-theme="light"] .marquee small {
+  color: #342a22;
+  text-shadow: none;
 }
 html[data-theme="light"] .hero {
   background: none;

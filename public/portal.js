@@ -1,6 +1,7 @@
 const en = document.documentElement.lang === "en";
 const t = (ar, english) => (en ? english : ar);
 const iconPaths = {
+  trash: "M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7",
   trophy: "M6 3h12v5c0 10-12 10-12 0z M6 5H2v2q0 6 6 6 M18 5h4v2q0 6-6 6 M12 16v5M7 21h10",
   home: "M3 10 12 3l9 7v11h-6v-7H9v7H3z",
   learn: "M2 8l10-5 10 5-10 5L2 8zm4 3v6q6 5 12 0v-6m4-3v8",
@@ -90,6 +91,7 @@ function shell(admin, active, items) {
     tickets: "help",
     team: "team",
     logs: "notes",
+    trash:"trash",
     settings: "gear", grades:"chart", feedback:"notes",
     notifications: "bell",
     account: "profile",
@@ -297,11 +299,12 @@ async function updateInbox() {
   try {
     const list = await api("inbox");
     if (state.user?.id !== uid) return;
-    if (list.length !== state.inbox.length || list.filter((n) => !n.seen).length !== badge()) {
+    const newest = list[0] && list[0].id !== state.inbox[0]?.id && !state.inbox.some(n=>n.id===list[0].id);
+    if (list.length !== state.inbox.length || list.some((n,i)=>n.id!==state.inbox[i].id||n.title!==state.inbox[i].title||n.body!==state.inbox[i].body||n.seen!==state.inbox[i].seen)) {
       state.inbox = list;
       controls();
       if (location.hash === "#profile/bell") profile();
-      else if (list[0] && !list[0].seen && !panel.open)
+      else if (newest && !list[0].seen && !panel.open)
         toast(t("عندك إشعار جديد", "You have a new notification"));
     }
   } catch {}
@@ -370,7 +373,7 @@ function announcements(uid = 0) {
  ${field("title", t("عنوان الإشعار", "Title"), "text", "", 'required maxlength="110"')}${area("body", t("نص الإشعار", "Message"))}${submit(t("مراجعة قبل الإرسال", "Review notification"))}</form>
  ${topTitle(t("المجموعات", "Saved groups"))}
  ${adminData.groups.map((g) => `<div class="box row spread"><b>${esc(g.name)} · ${g.ids.length}</b><div class="row">${btn(t("تعديل", "Edit"), "editGroup", "", g.id)}${btn(t("إزالة", "Remove"), "removeGroup", "danger", g.id)}</div></div>`).join("") || `<p>${t("مفيش مجموعات محفوظة.", "No saved groups yet.")}</p>`}
- ${topTitle(t("سجل الإرسال", "Sent notifications"))}${adminData.sent.map((n) => `<div class="box"><small>${fmt(n.created)} · ${display(n)}</small><h4>${esc(n.title)}</h4><p class="preserve" dir="auto">${esc(n.body)}</p><em>${types[n.scope]} ${esc(n.caption)} · ${t("تمت القراءة", "Read")} ${n.seen} / ${n.total}</em></div>`).join("") || `<p>${t("لسه مفيش إشعارات مرسلة.", "No messages sent yet.")}</p>`}`;
+ ${topTitle(t("سجل الإرسال", "Sent notifications"))}${adminData.sent.map((n) => `<div class="box"><small>${fmt(n.created)} · ${display(n)}</small><h4>${esc(n.title)}</h4><p class="preserve" dir="auto">${esc(n.body)}</p><em>${types[n.scope]} ${esc(n.caption)} · ${t("تمت القراءة", "Read")} ${n.seen} / ${n.total}</em>${Management.controls('notice',n.id)}</div>`).join("") || `<p>${t("لسه مفيش إشعارات مرسلة.", "No messages sent yet.")}</p>`}`;
   const form = view.querySelector("form");
   pickEvents(form);
   function audience() {
@@ -391,7 +394,7 @@ function ticketView(admin) {
   $("#view").innerHTML =
     `<div class="row spread"><p>${t("كل المحادثات والردود في مكان واحد.", "Follow the conversation and manage replies.")}</p>${btn("+ " + t("تذكرة جديدة", "New ticket"), admin ? "startTicket" : "support", "primary")}</div>
  <div class="filters"><input type="search" id="ticketQuery" placeholder="${t("ابحث في التذاكر", "Search tickets")}"><select id="ticketFilter"><option value="all">${t("الكل", "All")}</option><option value="open">${t("مفتوحة", "Open")}</option><option value="closed">${t("مغلقة", "Closed")}</option>${admin ? `<option value="mine">${t("مسندة لي", "Assigned to me")}</option>` : ""}</select></div>
- ${list.map((x) => `<div class="box supportItem" data-status="${x.closed ? "closed" : "open"}" data-assigned="${x.assigned}"><div class="row spread"><h4>#${x.id} · ${esc(x.subject || t("الدعم الفني", "Support"))}</h4><em>${x.closed ? t("مغلقة", "Closed") : x.answer ? t("تم الرد", "Answered") : t("مفتوحة", "Open")}</em></div><small>${admin ? display(x) + " · " : ""}${fmt(x.updated)}</small><p>${esc((x.messages.at(-1)?.body || x.question).slice(0, 155))}</p>${btn(t("فتح المحادثة", "View conversation"), "thread", "", x.id)}</div>`).join("") || emptyPage("help", t("مفيش تذاكر لسه", "No tickets yet"), t("اضغط تذكرة جديدة لبدء محادثة.", "Choose New ticket to start a conversation."))}`;
+ ${list.map((x) => `<div class="box supportItem" data-status="${x.closed ? "closed" : "open"}" data-assigned="${x.assigned}"><div class="row spread"><h4>#${x.id} · ${esc(x.subject || t("الدعم الفني", "Support"))}</h4><em>${x.closed ? t("مغلقة", "Closed") : x.answer ? t("تم الرد", "Answered") : t("مفتوحة", "Open")}</em></div><small>${admin ? display(x) + " · " : ""}${fmt(x.updated)}</small><p>${esc((x.messages.at(-1)?.body || x.question).slice(0, 155))}</p><div class="row">${btn(t("فتح المحادثة", "View conversation"), "thread", "", x.id)}${admin ? Management.controls('ticket',x.id) : ""}</div></div>`).join("") || emptyPage("help", t("مفيش تذاكر لسه", "No tickets yet"), t("اضغط تذكرة جديدة لبدء محادثة.", "Choose New ticket to start a conversation."))}`;
   function filter() {
     let f = $("#ticketFilter").value;
     $$(".supportItem").forEach(
@@ -429,7 +432,7 @@ function thread(id) {
   }
   modal(
     "#" + id + " · " + esc(x.subject || t("الدعم الفني", "Support")),
-    `<div class="row spread">${btn(x.closed ? t("إعادة فتح", "Reopen") : t("إغلاق التذكرة", "Close ticket"), x.closed ? "reopen" : "closeTicket", "", id)}${btn(t("تحديث", "Refresh"), "syncThread", "link", id)}</div>
+    `<div class="row spread">${btn(x.closed ? t("إعادة فتح", "Reopen") : t("إغلاق التذكرة", "Close ticket"), x.closed ? "reopen" : "closeTicket", "", id)}${btn(t("تحديث", "Refresh"), "syncThread", "link", id)}${admin ? Management.controls("ticket",x.id) : ""}</div>
  ${
    admin
      ? `<label>${t("المسؤول عن التذكرة", "Assigned to")}<select id="assign"><option value="">${t("بدون تعيين", "Unassigned")}</option>${options(
@@ -462,6 +465,7 @@ async function extraAction(a, id, el) {
       const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
       localStorage.setItem("theme", next);
       document.documentElement.dataset.theme = next;
+      animate(true);
       controls();
       return;
     }
@@ -565,7 +569,7 @@ async function extraSubmit(a, b, form) {
       await refresh();
       return modal(
         t("تم إنشاء الحساب", "Account created"),
-        `<p>${t("كلمة مرور مؤقتة بتظهر مرة واحدة. سلّمها لصاحب الحساب بشكل خاص واطلب منه يغيّرها.", "This temporary password is shown once. Share it privately and ask the user to change it.")}</p><code dir="ltr">${esc(result.pwd)}</code>`,
+        `<p>${t("كلمة مرور مؤقتة بتظهر مرة واحدة. سلّمها لصاحب الحساب بشكل خاص واطلب منه يغيّرها.", "This temporary password is shown once. Share it privately and ask the user to change it.")}</p>${field("temporary",t("كلمة المرور المؤقتة","Temporary password"),"password",result.pwd,'readonly autocomplete="off" dir="ltr"')}`,
       );
     }
     case "group":

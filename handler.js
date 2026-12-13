@@ -1,3 +1,4 @@
+const management = require("./management");
 const bookshop = require("./bookshop");
 const academy = require("./academy");
 const locale = require("./dictionary"),
@@ -30,8 +31,8 @@ const password = (x) => {
   valid(typeof x === "string" && x.length >= 10 && x.length <= 128, "كلمة المرور من 10 إلى 128 حرف");
   return x;
 };
-const course = async (id) => {
-  let c = await one("SELECT * FROM courses WHERE id=?", integer(id));
+const course = async (id, lock = false) => {
+  let c = await one("SELECT * FROM courses WHERE id=?" + (lock ? " FOR UPDATE" : ""), integer(id));
   check(c, "الكورس غير متاح", 404);
   c.levels = JSON.parse(c.levels);
   return c;
@@ -100,7 +101,7 @@ async function handle(req, res, url, route, get, b) {
     const courses = (await all("SELECT * FROM courses ORDER BY id"))
       .filter(
         (c) =>
-          c.published ||
+          (c.published && !c.removed_at) ||
           orders.some((o) => o.cid === c.id && ["paid", "awaiting", "review"].includes(o.status)),
       )
       .map((c) => {
@@ -109,6 +110,7 @@ async function handle(req, res, url, route, get, b) {
         );
         return {
           ...c,
+          published: c.removed_at ? 0 : c.published,
           access,
           levels: JSON.parse(c.levels).map((l) => ({
             name: l.name,
@@ -139,7 +141,7 @@ async function handle(req, res, url, route, get, b) {
 
     valid(/^(01[0125]\d{8}|\+[1-9]\d{7,14})$/.test(phone), "راجع رقم الموبايل وكود الدولة");
     if (route === "/api/login") {
-      const u = await one("SELECT * FROM users WHERE phone=?", phone);
+      const u = await one("SELECT * FROM users WHERE phone=? FOR UPDATE", phone);
       check(
         u && typeof b.password === "string" && b.password.length <= 128 && match(b.password, u.hash),
         "الرقم أو كلمة المرور غير صحيحة",
@@ -171,6 +173,8 @@ async function handle(req, res, url, route, get, b) {
   }
   check(user && user.status !== "blocked", "سجّل الدخول الأول", 401);
   if (!get) {
+    if (route.startsWith("/api/manage-") || (route === "/api/student-update" && b.action === "reset"))
+      return management.action({route,b,user,staff,owner,sid,log,check,valid,integer,str,password,normalize});
     if (route.startsWith("/api/book-")) return bookshop.action({ route, b, user, staff, check, valid, str, integer, normalize, log });
     const result = await academy.action({route,b,user,staff,owner,check,valid,str,integer,password,normalize,owned,course,lesson,log});
     if (result !== undefined) return send(result);
@@ -199,18 +203,19 @@ async function handle(req, res, url, route, get, b) {
     if (route === "/api/admin") {
       check(staff);
       return send({
+        ...(owner ? await management.trash() : {}),
         ...(await academy.adminData()),
         ...(await bookshop.adminData()),
         users: await all(
           "SELECT id,name,name_en,phone,email,role,status,created,note,guardian,bio FROM users WHERE NOT archived ORDER BY id DESC",
         ),
         contests: await contests.list(true),
-        courses: (await all("SELECT * FROM courses ORDER BY id")).map((c) => ({
+        courses: (await all("SELECT * FROM courses WHERE removed_at IS NULL ORDER BY id")).map((c) => ({
           ...c,
           levels: JSON.parse(c.levels),
         })),
         orders: await all(
-          "SELECT o.id,o.uid,o.cid,o.status,o.price,o.method,o.ref,o.note,o.created,o.paid,o.proof IS NOT NULL AS proof,u.name,u.phone,c.title FROM orders o JOIN users u ON u.id=o.uid JOIN courses c ON c.id=o.cid ORDER BY o.id DESC",
+          "SELECT o.id,o.uid,o.cid,o.status,o.removed_at,o.price,o.method,o.ref,o.note,o.created,o.paid,o.proof IS NOT NULL AS proof,u.name,u.phone,c.title FROM orders o JOIN users u ON u.id=o.uid JOIN courses c ON c.id=o.cid ORDER BY o.id DESC",
         ),
         ...(await community.staffInfo()),
         log: owner
@@ -264,7 +269,7 @@ async function handle(req, res, url, route, get, b) {
   if (route === "/api/password") {
     await throttle("pw" + user.id);
     check(
-      match(password(b.old), (await one("SELECT hash FROM users WHERE id=?", user.id)).hash),
+      match(password(b.old), (await one("SELECT hash FROM users WHERE id=? FOR UPDATE", user.id)).hash),
       "كلمة المرور الحالية غير صحيحة",
     );
     await run("UPDATE users SET hash=? WHERE id=?", hash(password(b.password)), user.id);
@@ -279,9 +284,9 @@ async function handle(req, res, url, route, get, b) {
   }
   check(user.status === "active", "طلب انضمامك محتاج موافقة الإدارة الأول");
   if (route === "/api/order") {
-    const c = await course(b.cid);
+    const c = await course(b.cid, true);
     check(
-      c.published && c.price > 0 && c.levels.length && c.levels.every((l) => l.lessons.length),
+      !c.removed_at && c.published && c.price > 0 && c.levels.length && c.levels.every((l) => l.lessons.length),
       "الكورس غير متاح للشراء حاليًا",
     );
     check(b.price === c.price, "السعر اتغير، حدّث الصفحة");
@@ -375,7 +380,7 @@ async function handle(req, res, url, route, get, b) {
     });
     const values = [title, descr, teacher, price, b.art, JSON.stringify(levels), b.published ? 1 : 0];
     if (b.id) {
-      await course(b.id);
+      check(!(await course(b.id,true)).removed_at, "الكورس في المحذوفات",409);
       await run(
         "UPDATE courses SET title=?,descr=?,teacher=?,price=?,art=?,levels=?,published=? WHERE id=?",
         ...values,
@@ -551,7 +556,8 @@ module.exports = async function request(req, res) {
       valid(b && typeof b === "object" && !Array.isArray(b) && JSON.stringify(b).length <= maxBody);
     }
     await ready();
-    if (!get && ["/api/login", "/api/signup", "/api/password", "/api/account"].includes(route)) {
+    if (!get && (["/api/login", "/api/signup", "/api/password", "/api/account", "/api/manage-password"].includes(route) ||
+        (route === "/api/student-update" && b.action === "reset"))) {
       const ip = process.env.VERCEL
         ? req.headers["x-vercel-forwarded-for"] ||
           req.headers["x-forwarded-for"] ||

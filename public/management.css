@@ -1,0 +1,111 @@
+.secureField,
+.secretInput {
+  min-width: 0;
+  width: 100%;
+}
+.secretInput {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+.secretInput input {
+  margin: 0;
+  min-height: 48px;
+  padding-right: 52px;
+  direction: ltr;
+  text-align: left;
+}
+html[dir="rtl"] .secretInput input {
+  padding-right: 14px;
+  padding-left: 52px;
+  text-align: right;
+}
+.secretInput input::-ms-reveal {
+  display: none;
+}
+.secretInput .passEye {
+  position: absolute;
+  inset-inline-end: 4px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 42px;
+  height: 42px;
+  min-height: 0;
+  min-width: 0;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  padding: 0;
+  margin: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  color: var(--mint);
+  box-shadow: none;
+}
+.secretInput .passEye:hover:not(:disabled),
+.secretInput .passEye:focus-visible {
+  border-color: var(--line);
+  background: color-mix(in srgb, var(--mint) 9%, transparent);
+  transform: translateY(-50%);
+}
+.secretInput .passEye:focus-visible {
+  outline: 2px solid var(--mint);
+}
+.secretInput .passEye svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.mgControls,
+.mgFoot {
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.box > em + .mgControls,
+.box > p + .mgControls,
+.box > .row + .mgControls,
+.mgFoot {
+  margin-top: 14px;
+}
+.mgIntro svg {
+  width: 28px;
+  color: var(--mint);
+}
+.mgRow > div {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mgRow h4 {
+  margin: 2px 0;
+}
+.mgForm .fields {
+  align-items: end;
+}
+#panel .mgForm {
+  background: transparent;
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+}
+#panel .mgForm .fields {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0;
+}
+.mgForm input[readonly] {
+  opacity: 0.8;
+}
+@media (max-width: 540px) {
+  .mgForm .fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+  .mgRow button,
+  .mgControls button {
+    font-size: 14px;
+    padding-inline: 15px;
+  }
+}

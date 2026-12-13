@@ -69,7 +69,7 @@ const Bookshop = (() => {
     if (!list.length) {
       root.querySelector("aq-book").book = fallback;
       $(".shopDetails").innerHTML =
-        `<div class="shopPill">${ic("books")} ${t("كتب مطبوعة", "Physical books")}</div><h3>${t("أول إصداراتنا قريبًا", "Our first release is coming soon")}</h3><p>${t()}</p>${isStaff() ? shopButton("manage", t("+ إضافة أول كتاب", "+ Add your first book"), 'class="primary"') : ""}`;
+        `<div class="shopPill">${ic("books")} ${t("كتب مطبوعة", "Physical books")}</div><h3>${t("أول إصداراتنا قريبًا", "Our first release is coming soon")}</h3><p>${t("جرّب تدوير نموذج الكتاب واستكشف الغلاف من كل زاوية.", "Explore a sample cover from every angle.")}</p>${isStaff() ? shopButton("manage", t("+ إضافة أول كتاب", "+ Add your first book"), 'class="primary"') : ""}`;
       return;
     }
     if ($("#shopSearch"))
@@ -182,7 +182,7 @@ const Bookshop = (() => {
     const books = adminData.books;
     $("#view").innerHTML =
       `<div class="row spread">${shopButton("add", t("+ إضافة كتاب", "+ Add book"), 'class="primary"')}${shopButton("shipments", tabs.shipments + " · " + adminData.bookOrders.filter((o) => o.status === "new").length)}</div>
-     ${books.map((b) => `<div class="box row spread"><div class="shopProduct"><img src="${esc(art(b))}" alt=""><div><strong dir="auto">${esc(b.title)}</strong><p>${money(b.price)} · ${t("المخزون", "Stock")} ${b.stock} · ${b.published ? t("منشور", "Published") : t("مسودة", "Draft")}</p></div></div>${shopButton("edit", t("تعديل الكتاب", "Edit book"), idAttr(b.id))}</div>`).join("") || `<p>${t("ارفع الغلاف الأمامي لمعاينة الكتاب وإضافة تفاصيله.", "Upload the front cover to preview your book and add details.")}</p>`}`;
+     ${books.map((b) => `<div class="box row spread"><div class="shopProduct"><img src="${esc(art(b))}" alt=""><div><strong dir="auto">${esc(b.title)}</strong><p>${money(b.price)} · ${t("المخزون", "Stock")} ${b.stock} · ${b.published ? t("منشور", "Published") : t("مسودة", "Draft")}</p></div></div><div class="row">${shopButton("edit", t("تعديل الكتاب", "Edit book"), idAttr(b.id))}${Management.controls("book",b.id)}</div></div>`).join("") || `<p>${t("ارفع الغلاف الأمامي لمعاينة الكتاب وإضافة تفاصيله.", "Upload the front cover to preview your book and add details.")}</p>`}`;
   }
   async function readCover(file) {
     if (!file || !file.size) return "";
@@ -329,7 +329,7 @@ const Bookshop = (() => {
       <p>${esc(o.recipient)} &nbsp; · &nbsp; <bdi>${esc(o.phone)}</bdi><br>${address(o)}</p>
       ${o.note ? `<p>${esc(o.note)}</p>` : ""}
       ${o.carrier ? `<p>${truck} ${esc(o.carrier)} ${o.tracking ? " · " + t("رقم التتبع", "Tracking") + " <bdi>" + esc(o.tracking) + "</bdi>" : ""}</p>` : ""}
-      <div class="row">${buttons.map((k) => shopButton("status", actions[k], `data-order="${o.id}" data-status="${k}" class="${["cancelled", "returned"].includes(k) ? "danger" : "primary"}"`)).join("")}</div>
+      <div class="row">${buttons.map((k) => shopButton("status", actions[k], `data-order="${o.id}" data-status="${k}" class="${["cancelled", "returned"].includes(k) ? "danger" : "primary"}"`)).join("")}${staff ? Management.controls("shipment",o.id,o.status) : ""}</div>
       </article>`;
   }
   function orders(staff) {

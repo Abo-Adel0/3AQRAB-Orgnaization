@@ -377,10 +377,7 @@ const Academy = (() => {
     $(".acFilters").oninput = filter;
     filter();
   }
-  const passFields = () =>
-    `<div class="fields">${field("password", t("كلمة المرور الجديدة", "New password"), "password", "", 'required minlength="10" maxlength="128" autocomplete="new-password"')}${field("confirm", t("تأكيد كلمة المرور", "Confirm password"), "password", "", 'required minlength="10" maxlength="128" autocomplete="new-password"')}</div>${act("show-password", t("إظهار كلمة المرور", "Show password"))}`;
-  const resetForm = (phone = "") =>
-    `<form class="box" data-acform="student-password"><h3>${t("تغيير كلمة سر طالب", "Reset a student password")}</h3>${field("phone", t("رقم الطالب", "Student phone"), "tel", phone, 'required dir="ltr" autocomplete="off"')}${passFields()}${submit(t("تغيير كلمة المرور", "Change password"))}</form>`;
+  const resetForm = (phone = "") => Management.resetForm(phone);
   function studentActions(u) {
     const owner = isOwner(),
       id = `data-id="${u.id}"`;
@@ -603,19 +600,6 @@ const Academy = (() => {
         });
         return saved();
       }
-      case "show-password": {
-        let reveal;
-        el.form
-          .querySelectorAll("[name=password],[name=confirm]")
-          .forEach((f) => {
-            reveal = f.type === "password";
-            f.type = reveal ? "text" : "password";
-          });
-        el.textContent = reveal
-          ? t("إخفاء كلمة المرور", "Hide password")
-          : t("إظهار كلمة المرور", "Show password");
-        return;
-      }
     }
   }
   async function send(form, b) {
@@ -658,15 +642,6 @@ const Academy = (() => {
           action: "edit",
           name: b.name,
           guardian: b.guardian,
-        });
-        break;
-      case "student-password":
-        if (b.password !== b.confirm)
-          throw Error(t("كلمتا المرور مختلفتين", "Passwords do not match"));
-        await api("student-update", {
-          action: "reset",
-          phone: b.phone,
-          password: b.password,
         });
         break;
     }

@@ -10,8 +10,10 @@ const arrow = svg('<path d="M20 12H4m7 7-7-7 7-7"/>'),
   person = svg('<circle cx="12" cy="7.5" r="4"/><path d="M4 21c0-8.5 16-8.5 16 0"/>');
 const btn = (label, action, cls = "", id = "") =>
   `<button type="button" class="${cls}" data-do="${action}" data-id="${id}">${label}</button>`;
-const field = (name, label, type = "text", v = "", attrs = "required") =>
-  `<label>${label}<input type="${type}" name="${name}" value="${esc(v)}" ${attrs}></label>`;
+const field = (name, label, type = "text", v = "", attrs = "required") => {
+  const input = `<input type="${type}" name="${name}" value="${esc(v)}" ${attrs}>`;
+  return type==="password" ? Management.secret(label,input) : `<label>${label}${input}</label>`;
+};
 const area = (name, label, v = "") =>
   `<label>${label}<textarea required name="${name}">${esc(v)}</textarea></label>`;
 const submit = (t) =>
@@ -564,8 +566,13 @@ document.addEventListener("submit", async (e) => {
     button.disabled = false;
   }
 });
-function animate() {
-  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+let stopScene;
+function animate(switched=false) {
+  stopScene?.();
+  const daylight=document.documentElement.dataset.theme==="light";
+  const source = $(daylight ? ".gateDay" : ".gateNight");
+  source.loading="eager";
+  if ((daylight && switched) || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   let canvas = $(".scene canvas"),
     g = canvas.getContext("2d");
   canvas.width = 1200;
@@ -574,11 +581,11 @@ function animate() {
     last = 0,
     visible = true;
   // Draw a brief layer of silver contours from the actual entrance and crowd.
-  const source = $(".scene img"),
-    edges = document.createElement("canvas");
+  const edges = document.createElement("canvas");
   edges.width = 900;
   edges.height = 600;
-  source.classList.add("drawing");
+  if(!switched)source.classList.add("drawing");
+  let cancelled=false, raf=0, decoded=false;
   const mask = document.createElement("canvas");
   mask.width = 300;
   mask.height = 200;
@@ -601,9 +608,11 @@ function animate() {
     [1, "#8afcc400"],
   ])
     reflection.addColorStop(offset, colour);
-  source
+  if(!switched)source
     .decode()
     .then(() => {
+      if(cancelled)return;
+      decoded=true;
       const ctx = edges.getContext("2d", { willReadFrequently: true });
       ctx.drawImage(source, 0, 0, 900, 600);
       const frame = ctx.getImageData(0, 0, 900, 600),
@@ -611,20 +620,28 @@ function animate() {
       for (let i = 0; i < a.length - 3604; i += 4) {
         const lum = a[i + 1];
         const delta = Math.abs(lum - a[i + 5]) + Math.abs(lum - a[i + 3601]);
-        a[i] = 190;
-        a[i + 1] = 255;
-        a[i + 2] = 234;
+        a[i] = daylight?110:190;
+        a[i + 1] = daylight?84:255;
+        a[i + 2] = daylight?52:234;
         a[i + 3] = Math.min(225, Math.max(0, delta - 14) * 2);
       }
       ctx.clearRect(0, 0, 900, 600);
       ctx.putImageData(frame, 0, 0, 0, 0, 899, 599);
       start = performance.now();
     })
-    .catch(() => source.classList.remove("drawing"));
+    .catch(() => { if(!cancelled)source.classList.remove("drawing"); });
 
-  new IntersectionObserver(([entry]) => {
+  const observer = new IntersectionObserver(([entry]) => {
     visible = entry.isIntersecting;
-  }).observe(canvas);
+  });
+  observer.observe(canvas);
+  stopScene=()=>{
+    cancelled=true;
+    cancelAnimationFrame(raf);
+    observer.disconnect();
+    source.classList.remove("drawing");
+    g.clearRect(0,0,1200,800);
+  };
   let particles = Array.from({ length: 135 }, () => [
     Math.random() * 1200,
     Math.random() * 800,
@@ -632,7 +649,8 @@ function animate() {
     Math.random() * 6,
   ]);
   function frame(t) {
-    requestAnimationFrame(frame);
+    raf=requestAnimationFrame(frame);
+    if (!decoded && source.classList.contains("drawing"))return;
     if (!visible || t - last < 33) return;
     last = t;
     g.clearRect(0, 0, 1200, 800);
@@ -684,7 +702,7 @@ function animate() {
       fade.drawImage(mask, 0, 0);
       g.drawImage(soft, 0, 0, 1200, 800);
       g.restore();
-      if (f > 1.92) {
+      if (!daylight && f > 1.92) {
         g.save();
         g.globalCompositeOperation = "destination-over";
         g.globalAlpha = Math.min(1, (f - 1.92) * 2.6, Math.max(0, (5.7 - f) * 3));
@@ -695,6 +713,10 @@ function animate() {
         g.restore();
       }
       if (f >= 5.7) source.classList.remove("drawing");
+    }
+    if(daylight){
+      if(!source.classList.contains("drawing"))stopScene();
+      return;
     }
     for (let [x, y, r, p] of particles) {
       g.fillStyle = "rgba(156,255,214," + (0.38 + 0.32 * Math.sin(f + p)) + ")";
@@ -707,7 +729,7 @@ function animate() {
     halo.addColorStop(1, "transparent");
     g.fillStyle = halo;
     g.fillRect(390, 275, 420, 415);
-    if (f < 2.25) {
+    if (!switched && f < 2.25) {
       g.strokeStyle = "#beffea";
       g.globalAlpha = Math.min(1, (2.25 - f) * 2);
       g.lineWidth = 1.4;
@@ -739,7 +761,7 @@ function animate() {
       g.setLineDash([]);
     }
   }
-  requestAnimationFrame(frame);
+  raf=requestAnimationFrame(frame);
 }
 window.addEventListener("hashchange", route);
 window.addEventListener("DOMContentLoaded", async () => {

@@ -22,6 +22,8 @@
     <link rel="stylesheet" href="/bookshop.css">
     <script defer src="/book-viewer.js"></script>
     <script defer src="/bookshop-ui.js"></script>
+    <link rel="stylesheet" href="/management.css">
+    <script defer src="/management.js"></script>
   </head>
   <body>
     <header>
@@ -40,7 +42,9 @@
       <section id="hero">
         <div class="hero">
           <div class="scene" aria-label="بوابة عقرب المضيئة وحولها طلاب" role="img">
-            <img src="/images/gate.png" alt="" fetchpriority="high" /><canvas></canvas>
+            <img class="gateNight" src="/images/gate.png" alt="" loading="lazy" />
+            <img class="gateDay" src="/images/gate-day.png" alt="" loading="lazy" />
+            <canvas></canvas>
             <div class="marquee" dir="ltr"><b>3AQRAB</b><small>ORGANIZATION</small></div>
           </div>
           <div class="heroText">
@@ -77,7 +81,7 @@
           <div class="introcopy">
             <div class="mini">ABOUT 3AQRAB</div>
             <h2>اتعرّف على <em>عقرب</em></h2>
-            <p>اتعرف على عقرب في فيديو عسل زيك.</p>
+            <p>قبل ما تقدّم، شوف إزاي بتنضم للمنصة وإمتى تقدر تبدأ أول درس في الكورس اللي اخترته.</p>
             <button class="link" data-do="intro">
               شاهد الفيديو <svg viewBox="0 0 24 24"><path d="M20 12H4m7 7-7-7 7-7" /></svg>
             </button>

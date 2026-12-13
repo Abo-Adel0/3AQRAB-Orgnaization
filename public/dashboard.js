@@ -8,7 +8,7 @@ const tabs = {
   notifications: "مركز الإشعارات",
   account: "الملف الشخصي",
   security: "الأمان",
-  team: "الأدمنز",
+  team: "فريق الإدارة",
   settings: "إعدادات الموقع",
   logs: "سجل النشاط",
 };
@@ -16,9 +16,9 @@ let draft = null;
 const empty = (html) => html || '<div class="box">مفيش بيانات هنا حاليًا.</div>';
 async function dashboard() {
   adminData = await api("admin");
-  if (!isOwner() && ["team", "settings", "logs"].includes(activeTab)) activeTab = "summary";
+  if (!isOwner() && ["team", "settings", "logs", "trash"].includes(activeTab)) activeTab = "summary";
   const items = Object.fromEntries(
-    Object.entries(tabs).filter(([key]) => isOwner() || !["team", "settings", "logs"].includes(key)),
+    Object.entries(tabs).filter(([key]) => isOwner() || !["team", "settings", "logs", "trash"].includes(key)),
   );
   if (!Object.hasOwn(items, activeTab)) activeTab = "summary";
   shell(true, activeTab, items);
@@ -31,6 +31,7 @@ function adminView() {
     review = orders.filter((o) => o.status === "review"),
     paid = orders.filter((o) => o.status === "paid"),
     view = $("#view");
+  if (activeTab === "trash") return Management.bin();
   if (activeTab === "books") return Bookshop.manage();
   if (activeTab === "shipments") return Bookshop.orders(true);
   if(activeTab==="people") return Academy.students();
@@ -54,9 +55,10 @@ ${u.status !== "blocked" && u.id !== state.user.id ? btn("إشعار", "notifyUs
 ${["pending", "rejected"].includes(u.status) ? btn("قبول الانضمام", "accept", "primary", u.id) : ""}
 ${u.status === "pending" ? btn("رفض بالسبب", "decline", "danger", u.id) : ""}
 ${isOwner() && u.role === "student" && ["active", "blocked"].includes(u.status) ? btn(u.status === "active" ? "إيقاف الحساب" : "إعادة التفعيل", u.status === "active" ? "block" : "unblock", "", u.id) : ""}
+${activeTab === "team" ? Management.userButton(u) : ""}
 ${activeTab === "team" && u.role !== "owner" && u.status === "active" ? btn(u.role === "student" ? "إضافة كأدمن" : "إزالة صلاحية الأدمن", u.role === "student" ? "promote" : "demote", "", u.id) : ""}</div></div>`;
   const payment = (o) =>
-    `<div class="box searchable"><div class="row spread"><h4>#${o.id} · ${esc(o.title)} · ${price(o.price)}</h4><em>${statusText(o.status)}</em></div><p>${esc(o.name)} · <bdi>${esc(o.phone)}</bdi> · ${fmt(o.created)}</p>${o.proof ? `<p>${statusText(o.method)} · مرجع العملية <bdi>${esc(o.ref)}</bdi></p><div class="row"><a class="link" href="/api/receipt?id=${o.id}" target="_blank" rel="noopener">عرض الإيصال ↗</a>${o.status === "review" ? btn("تأكيد وصول المبلغ", "approve", "primary", o.id) + btn("رفض بالسبب", "reject", "danger", o.id) : ""}</div>` : ""}${o.note ? `<p>${esc(o.note)}</p>` : ""}</div>`;
+    `<div class="box searchable"><div class="row spread"><h4>#${o.id} · ${esc(o.title)} · ${price(o.price)}</h4><em>${statusText(o.status)}</em></div><p>${esc(o.name)} · <bdi>${esc(o.phone)}</bdi> · ${fmt(o.created)}</p>${o.proof ? `<p>${statusText(o.method)} · مرجع العملية <bdi>${esc(o.ref)}</bdi></p><div class="row"><a class="link" href="/api/receipt?id=${o.id}" target="_blank" rel="noopener">عرض الإيصال ↗</a>${o.status === "review" ? btn("تأكيد وصول المبلغ", "approve", "primary", o.id) + btn("رفض بالسبب", "reject", "danger", o.id) : ""}</div>` : ""}${o.note ? `<p>${esc(o.note)}</p>` : ""}${Management.controls("payment",o.id,o.status)}</div>`;
   const search = `<input type="search" placeholder="ابحث بالاسم أو الرقم أو الحالة" aria-label="بحث" id="query">`;
   if (activeTab === "summary") {
     let metrics = [
@@ -83,7 +85,7 @@ ${activeTab === "team" && u.role !== "owner" && u.status === "active" ? btn(u.ro
     view.innerHTML =
       `<h4>الإيراد المؤكد ${price(money)}</h4><p>راجع وصول المبلغ في حساب الاستلام وطابق رقم العملية. صورة الإيصال لوحدها ما تثبتش وصول التحويل.</p>` +
       search +
-      empty([...review, ...orders.filter((o) => o.status !== "review")].map(payment).join(""));
+      empty([...review, ...orders.filter((o) => !o.removed_at && o.status !== "review")].map(payment).join(""));
   if (activeTab === "tickets") return ticketView(true);
   if (activeTab === "courses")
     view.innerHTML =
@@ -91,7 +93,7 @@ ${activeTab === "team" && u.role !== "owner" && u.status === "active" ? btn(u.ro
       courses
         .map(
           (c) =>
-            `<div class="box row spread"><div><b>${esc(c.title)} · ${c.price ? price(c.price) : "بدون سعر"}</b><p>${c.published ? "منشور" : "مسودة"} · ${c.levels.length} مستويات · ${c.levels.flatMap((l) => l.lessons).length} درس</p></div>${btn("تعديل الكورس والدروس", "edit", "", c.id)}</div>`,
+            `<div class="box row spread"><div><b>${esc(c.title)} · ${c.price ? price(c.price) : "بدون سعر"}</b><p>${c.published ? "منشور" : "مسودة"} · ${c.levels.length} مستويات · ${c.levels.flatMap((l) => l.lessons).length} درس</p></div><div class="row">${btn("تعديل الكورس والدروس", "edit", "", c.id)}${Management.controls("course",c.id)}</div></div>`,
         )
         .join("");
   if (activeTab === "logs")

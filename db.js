@@ -135,6 +135,12 @@ async function ready() {
         }
         await run("INSERT INTO migrations VALUES('v6.1')");
       }
+      if (!(await one("SELECT name FROM migrations WHERE name='v6.2'"))) {
+        for (const statement of require("./management").migration.split(";")) {
+          if (statement.trim()) await query(statement, []);
+        }
+        await run("INSERT INTO migrations VALUES('v6.2')");
+      }
     }).catch((e) => {
       initializing = null;
       throw e;

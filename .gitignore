@@ -6,4 +6,5 @@ data/
 *.sqlite*
 owner-initial.json
 *.zip
+3AQRAB-Owner-*-Reset.sql
 .vercel/

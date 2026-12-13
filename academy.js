@@ -1,5 +1,5 @@
 const { one, all, run, bump } = require("./db");
-const { hash, token } = require("./utils");
+const { token } = require("./utils");
 
 const sections = [
   "hero",
@@ -144,7 +144,6 @@ async function action({
   valid,
   str,
   integer,
-  password,
   normalize,
   owned,
   course,
@@ -311,13 +310,7 @@ async function action({
         normalize(b.phone),
       );
       check(target, "الطالب مش موجود", 404);
-      if (b.action === "reset") {
-        await run(
-          "UPDATE users SET hash=? WHERE id=?",
-          hash(password(b.password)),
-          target.id,
-        );
-      } else if (b.action === "edit") {
+      if (b.action === "edit") {
         await run(
           "UPDATE users SET name=?,guardian=? WHERE id=?",
           str(b.name, 80, 2),

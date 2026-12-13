@@ -357,5 +357,14 @@
   "بيانات الكتاب اتغيرت، حدّث القائمة وجرّب تاني": "The book changed. Refresh the list and try again.",
   "ارفع الغلاف الأمامي": "Upload the front cover",
   "حالة الطلب اتغيّرت، حدّث القائمة": "This order changed. Refresh the list.",
-  "الغلاف غير متاح": "This cover is unavailable"
+  "الغلاف غير متاح": "This cover is unavailable",
+  "كلمة مرور حسابك الحالي غير صحيحة": "Your current password is incorrect",
+  "الحساب غير موجود": "Account not found",
+  "بيانات الحساب اتغيرت، حدّث الصفحة": "Account details changed. Refresh the page.",
+  "أكّد العملية الأول": "Please confirm first",
+  "العنصر غير موجود": "Item not found",
+  "حالة العنصر اتغيّرت، حدّث الصفحة": "Item status changed. Refresh the page.",
+  "السجلات المرتبطة بطلبات أو درجات محفوظة ولا يمكن حذفها نهائيًا": "Records linked to orders or grades cannot be deleted permanently.",
+  "أكمل مراجعة الطلب قبل أرشفته": "Complete the order before archiving it.",
+  "الكورس في المحذوفات": "The course is in Trash"
 }

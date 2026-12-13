@@ -4,6 +4,7 @@ data/
 node_modules/
 tests/
 *.zip
+3AQRAB-Owner-*-Reset.sql
 owner-initial.json
 owners.js
 server.js
